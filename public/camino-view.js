@@ -170,7 +170,8 @@
         h('div', { class: 'bar' }, h('div', { class: 'bar-top' }, codeTag, roundMark), h('div', { class: 'prog', 'aria-hidden': 'true' }, progFill)),
         seals, boardBox, stage, foot, say);
 
-      let boardKey = '', cardKey = '', cols = 0, narrowMini = null;
+      let boardKey = '', cardKey = '', mode = '', narrowMini = null, boardStr = '';
+      const f2 = (n) => String(Math.round(n * 100) / 100);
       let B = null;                    // partes del camino: celdas, fichas, mini recorrido
       let st = {}, ft = {};            // referencias de la tarjeta y del pie actuales
       const W = {};                    // uid -> { shown, goal, wait, next, step }: las fichas caminan paso a paso
@@ -181,6 +182,11 @@
       function buildBoard(s) {
         const len = s.board.length;
         const ol = h('ol', { class: 'board', 'aria-label': `Camino de ${len} casillas` });
+        const art = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        art.setAttribute('class', 'art');
+        art.setAttribute('aria-hidden', 'true');
+        art.setAttribute('focusable', 'false');
+        const map = h('div', { class: 'map' }, art, ol);
         const cells = [];
         for (let i = 0; i < len; i++) {
           const sq = SH.squareInfo(s.board, i);
@@ -210,11 +216,11 @@
           h('span', { class: 'end s' }, SQUARES.S.icon),
           h('span', { class: 'end f' }, SQUARES.F.icon),
           h('div', { class: 'track' }, Object.values(minis)));
-        B = { len, last: len - 1, ol, cells, chips, minis, mini, fill };
+        B = { len, last: len - 1, map, art, ol, cells, chips, minis, mini, fill };
         for (const uid of Object.keys(where)) delete where[uid];
         for (const uid of Object.keys(W)) delete W[uid];
-        boardBox.replaceChildren(ol, mini, buildLegend(s));
-        cols = 0; narrowMini = null;
+        boardBox.replaceChildren(map, mini, buildLegend(s));
+        mode = ''; narrowMini = null;
       }
 
       function buildLegend(s) {
@@ -230,20 +236,19 @@
             }))));
       }
 
-      /* Pone las casillas en su sitio según las columnas (el camino va en zigzag) y dibuja los tramos. */
-      function layout() {
-        const len = B.len;
+      /* Dibuja el mapa y pone cada casilla en su sitio (el camino serpentea de abajo hacia arriba). */
+      function layout(wide) {
+        const A = window.CaminoArt.build(boardStr, wide);
+        B.art.setAttribute('viewBox', `0 0 ${A.W} ${A.H}`);
+        B.art.innerHTML = A.art;
+        B.map.style.setProperty('--ar', `${A.W} / ${A.H}`);
+        B.map.dataset.mode = wide ? 'wide' : 'narrow';
+        B.ol.style.setProperty('--cw', f2(A.cell / A.W * 100));
         B.cells.forEach((c, i) => {
-          const r = Math.floor(i / cols);
-          const k = i % cols;
-          const col = r % 2 === 0 ? k : cols - 1 - k;
-          c.li.style.cssText = `grid-row:${r + 1};grid-column:${col + 1}`;
-          const nextRow = Math.floor((i + 1) / cols);
-          const dir = i === len - 1 ? '' : nextRow !== r ? 'nd' : r % 2 === 0 ? 'nr' : 'nl';
-          c.li.classList.remove('nr', 'nl', 'nd');
-          if (dir) c.li.classList.add(dir);
+          const p = A.cells[i];
+          c.li.style.setProperty('--x', f2(p.x / A.W * 100));
+          c.li.style.setProperty('--y', f2(p.y / A.H * 100));
         });
-        B.ol.style.setProperty('--cols', String(cols));
       }
 
       function describeCell(s, i) {
@@ -314,13 +319,13 @@
         if (busy) walkTimer = setTimeout(walkLoop, 40);
       }
 
-      /* Columnas del camino según el ancho, recorrido corto en pantallas angostas durante la pregunta. */
+      /* Forma del mapa según el ancho (apaisado o vertical), recorrido corto en pantallas angostas durante la pregunta. */
       function syncLayout(s) {
         const wide = window.innerWidth >= 640;
-        const want = wide ? 12 : 6;
-        if (want !== cols) { cols = want; layout(); }
+        const want = wide ? 'wide' : 'narrow';
+        if (want !== mode) { mode = want; boardStr = s.board; layout(wide); }
         const mini = !wide && (s.phase === 'question' || s.phase === 'reveal' || s.phase === 'final');
-        if (mini !== narrowMini) { narrowMini = mini; B.ol.hidden = mini; B.mini.hidden = !mini; }
+        if (mini !== narrowMini) { narrowMini = mini; B.map.hidden = mini; B.mini.hidden = !mini; }
       }
 
       function syncTokens(s) {

@@ -174,6 +174,7 @@ public/
   index.html       Página
   style.css        Estilos (azul lapislázuli y oro, modo claro y oscuro)
   app.js           Cliente: pantallas, conexión con reconexión automática, modo local
+  camino-art.js    Mapa ilustrado del Camino: dónde va cada casilla y el paisaje del Peregrino (SVG propio)
   camino-view.js   Pantalla del tablero: casillas, fichas, dado y tarjetas de cada fase
   shared.js        Reglas compartidas con el servidor: puntos, barajado, selección de preguntas, generador del camino
   questions.js     Banco de preguntas
