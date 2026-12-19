@@ -1,0 +1,10 @@
+node_modules
+test
+testlib
+*.md
+*.zip
+.git
+.gitignore
+.dockerignore
+Dockerfile
+render.yaml

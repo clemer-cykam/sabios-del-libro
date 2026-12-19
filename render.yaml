@@ -1,0 +1,13 @@
+# Plano para Render (https://render.com): "New +" → "Blueprint" → elige tu repositorio.
+services:
+  - type: web
+    name: sabios-del-libro
+    runtime: node
+    plan: free
+    # region: frankfurt   # opcional: elige la región más cercana a tus jugadores
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
