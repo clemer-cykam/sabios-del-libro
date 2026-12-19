@@ -100,7 +100,7 @@ test('totales y ajustes', () => {
   assert.deepEqual(SH.totalsFrom(rounds, ['a', 'b']), { a: { pts: 310, hits: 2, best: 2 }, b: { pts: 140, hits: 1, best: 1 } });
   const base = SH.defaultSettings();
   assert.deepEqual(SH.normalizeSettings(base, { rounds: 15, secs: 30, level: 'hard', cats: ['at', 'zz', 'cu'] }),
-    { mode: 'quiz', len: 36, rounds: 15, secs: 30, level: 'hard', cats: ['at', 'cu'] });
+    { mode: 'quiz', len: 36, lv: 5, rounds: 15, secs: 30, level: 'hard', cats: ['at', 'cu'] });
   assert.deepEqual(SH.normalizeSettings(base, { mode: 'camino', len: 48 }), { ...base, mode: 'camino', len: 48 });
   assert.deepEqual(SH.normalizeSettings(base, { mode: 'otro', len: 40 }), base, 'modo y longitud inválidos se ignoran');
   assert.deepEqual(SH.normalizeSettings(base, { rounds: 99, secs: 1, level: 'x', cats: [] }), base, 'valores inválidos se ignoran');
@@ -235,4 +235,49 @@ test('las preguntas sobre El Progreso del Peregrino están y el banco es amplio'
     assert.ok(n.length >= 30, `${cat}: ${n.length}`);
     assert.ok(n.some((q) => q.d === 1) && n.some((q) => q.d === 2) && n.some((q) => q.d === 3), `${cat}: faltan niveles`);
   }
+});
+
+test('niveles: ajustes, temas, tableros de 35 casillas y dificultad de las preguntas por nivel', () => {
+  const base = SH.defaultSettings();
+  assert.equal(base.lv, 5);
+  assert.equal(SH.normalizeSettings(base, { lv: 3 }).lv, 3);
+  assert.equal(SH.normalizeSettings(base, { lv: 0 }).lv, 0);
+  assert.equal(SH.normalizeSettings(base, { lv: 4 }).lv, 5, 'un valor inventado se ignora');
+  assert.equal(SH.normalizeSettings({ ...base, lv: undefined }, {}).lv, 5, 'una sala vieja sin el ajuste usa 5');
+  assert.deepEqual(SH.LVS, [0, 3, 5]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((n) => SH.themeOf(5, n)), [1, 2, 3, 4, 5]);
+  assert.deepEqual([1, 2, 3].map((n) => SH.themeOf(3, n)), [1, 3, 5]);
+  for (const theme of [1, 2, 3, 4, 5]) {
+    const T = SH.LV_THEMES[theme];
+    assert.ok(T.name && T.diff && T.places && T.intro && T.ok && T.bad && T.gate && T.lines.length === 3 && T.stars === theme);
+    for (const last of [false, true]) {
+      for (let seed = 0; seed < 150; seed++) {
+        const b = SH.buildLevelBoard(theme, last, SH.ALL_CATS, 'n' + seed);
+        const where = `tema ${theme}, última ${last}, semilla ${seed}`;
+        assert.equal(b.length, 35, where);
+        assert.equal(b[0], SH.LV_START[theme - 1], where);
+        assert.equal(b[34], last ? 'F' : SH.LV_GATE[theme - 1], where);
+        assert.equal(SH.squareInfo(b, 0).kind, 'start');
+        assert.equal(SH.squareInfo(b, 34).kind, 'gate');
+        const marks = [...b].map((c, i) => [c, i]).filter(([c]) => SH.SQUARES[c] && SH.SQUARES[c].kind !== 'start' && SH.SQUARES[c].kind !== 'gate');
+        assert.deepEqual(marks.map(([c]) => c), T.lm, `${where}: lugares y orden`);
+        for (const [c, i] of marks) {
+          assert.ok(!SH.SQUARES[b[i - 1]] && !SH.SQUARES[b[i + 1]], `${where}: lugares pegados`);
+          const sq = SH.SQUARES[c];
+          if (sq.kind === 'fwd' || sq.kind === 'back') {
+            const dest = sq.kind === 'fwd' ? Math.min(i + sq.n, 33) : Math.max(i - sq.n, 0);
+            assert.ok(SH.LETTER_CAT[b[dest]], `${where}: el salto de «${c}» no cae en una casilla de pregunta`);
+          }
+        }
+      }
+    }
+    // preguntas del nivel: solo del grado que le toca (si el banco da de sobra)
+    for (const cat of [null, ...SH.ALL_CATS]) {
+      const pool = SH.poolBoard({ ...base, cats: SH.ALL_CATS }, cat, theme);
+      assert.ok(pool.length >= 3);
+      for (const q of pool) assert.ok(SH.LV_D[theme].includes(q.d), `tema ${theme} cat ${cat}: pregunta ${q.id} de grado ${q.d}`);
+    }
+  }
+  assert.deepEqual(SH.boardLandmarks(SH.buildLevelBoard(1, false, null, 'x')).sort(), [...SH.LV_THEMES[1].lm].sort(), 'la leyenda no cuenta salida ni puerta');
+  assert.ok(SH.JOY_VERSES.length >= 3);
 });

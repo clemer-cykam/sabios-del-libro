@@ -51,6 +51,7 @@ const DEFAULTS = {
   // Progreso del Peregrino
   rollMs: 25000,      // tiempo para tirar el dado; si pasa, el servidor lo tira por ti
   moveMs: (steps) => 700 + steps * 240 + 350, // el dado rueda, el peregrino camina y hay una pausa
+  levelMs: 9000,      // cuánto dura la pausa entre un nivel y el siguiente
   eventMs: 4200,      // cuánto se muestra la tarjeta de un lugar especial
   campRevealMs: 7000, // cuánto se muestra la respuesta antes de pasar el turno
   specGraceMs: 4000,  // cuando quien tiró ya respondió, los demás tienen este plazo extra

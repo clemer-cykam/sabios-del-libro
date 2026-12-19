@@ -7,12 +7,15 @@ entran desde su navegador: **sin cuentas, sin descargas y sin instalar nada**. T
   rápido. También se puede jugar por turnos en un solo dispositivo.
 - **Progreso del Peregrino:** un tablero inspirado en *El Progreso del Peregrino*, de John Bunyan. Cada jugador mueve su
   ficha **tirando el dado**, como en el parchís; las casillas son preguntas bíblicas y cristianas, y los lugares del camino
-  (el Pantano del Desaliento, la Feria de la Vanidad, la Cruz…) traen premios y estorbos. Gana quien entra primero en la
-  Ciudad Celestial. Solo se juega en línea.
+  (el Pantano del Desaliento, la Feria de la Vanidad, la Cruz…) traen premios y estorbos. Se juega **por niveles**:
+  cinco tableros de 35 casillas, cada uno con su paisaje y su dificultad (1 Los primeros pasos, muy fácil → 5 El río, muy
+  difícil). Quien cruza primero la puerta de un nivel gana 3 estrellas; cada acierto suma 1. El sexto nivel es el
+  **premio: gozo en el Señor**, con el podio por estrellas. También hay «Jornada corta» (3 niveles) y «Un solo tablero»
+  (24, 36, 48 o 100 casillas, gana quien llega primero a la Ciudad Celestial). Solo se juega en línea.
 
-- 203 preguntas en 5 temas (Antiguo Testamento, Vida de Jesús, Hechos y cartas, Versículos, Cultura cristiana), entre ellas
+- 264 preguntas en 5 temas (Antiguo Testamento, Vida de Jesús, Hechos y cartas, Versículos, Cultura cristiana), entre ellas
   8 sobre el libro de Bunyan.
-- Trivia: partidas de 10, 15 o 20 preguntas. Camino: corto (24 casillas), normal (36), largo (48) o épico (100). En ambos, 15, 20 o
+- Trivia: partidas de 10, 15 o 20 preguntas. Camino: por niveles (5 de 35 casillas), jornada corta (3 niveles) o un solo tablero corto (24), normal (36), largo (48) o épico (100). En ambos, 15, 20 o
   30 segundos por pregunta y nivel fácil, difícil o mixto.
 - Funciona en teléfono, tableta y computadora, en modo claro y oscuro.
 

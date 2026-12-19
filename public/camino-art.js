@@ -7,8 +7,9 @@
  * la Dificultad, el Castillo de la Duda, los Montes Deleitosos, el río y la Ciudad Celestial.
  * Todo el dibujo es propio (formas SVG sencillas); no usa imágenes de ninguna película.
  *
- *   CaminoArt.build(board, wide) → { W, H, cell, cells: [{x, y}], art: '<svg interior>' }
+ *   CaminoArt.build(board, wide, theme) → { W, H, cell, cells: [{x, y}], art: '<svg interior>' }
  *     board  texto del camino (una letra por casilla)    wide  true = pantalla ancha (apaisado)
+ *     theme  0 = camino de un solo tablero; 1 a 5 = el paisaje de ese nivel (amanecer, tarde, valles, tormenta, alba)
  *   Las medidas van en unidades del dibujo (W × H); quien lo pinta las pasa a porcentajes.
  */
 (function () {
@@ -88,6 +89,30 @@
   };
   const BOX = { S: [118, 84], F: [150, 130] };
 
+  /* ---------- el paisaje de cada nivel: colores del cielo, la hierba y el agua, y una capa encima ---------- */
+  const THEMES = {
+    1: { sky: ['#9fdcf7', '#f3fbff'], grass: ['#a6e07f', '#86cc62'], water: ['#5fb8e8', '#3b92cf'], hills: ['#b4e68c', '#94d46e'], over: () => '' },
+    2: { sky: ['#ffd9a0', '#fff3dc'], grass: ['#c0dc6a', '#9cc653'], water: ['#6cc3ee', '#3b92cf'], hills: ['#d3e27e', '#b4cf62'],
+      over: (W, H) => `<rect width="${W}" height="${H}" fill="#ffcf7a" opacity=".13"/>` },
+    3: { sky: ['#6b5b95', '#f0a6a0'], grass: ['#6aa66a', '#4e8856'], water: ['#6a86c8', '#4a62a8'], hills: ['#5c9462', '#4a8054'],
+      over: (W, H, top) => `<rect width="${W}" height="${H}" fill="#4a2f6e" opacity=".26"/><defs><radialGradient id="cm-sunset"><stop offset="0" stop-color="#ffb15a" stop-opacity=".95"/><stop offset="1" stop-color="#ffb15a" stop-opacity="0"/></radialGradient></defs><circle cx="${W * 0.8}" cy="${top - 40}" r="120" fill="url(#cm-sunset)"/><rect y="${H - 150}" width="${W}" height="150" fill="#d9d2ee" opacity=".14"/>` },
+    4: { sky: ['#1b2142', '#4b4f78'], grass: ['#47775a', '#355a45'], water: ['#3a5a9a', '#27407c'], hills: ['#3f6b4e', '#32573f'],
+      over: (W, H, top) => {
+        let t = `<rect width="${W}" height="${H}" fill="#070b24" opacity=".42"/>`;
+        for (let i = 0; i < 34; i++) t += `<circle cx="${(i * 97 + 31) % W}" cy="${(i * 53) % (top - 70) + 8}" r="${i % 3 ? 1.2 : 2}" fill="#fff" opacity=".85"/>`;
+        t += `<circle cx="${W * 0.14}" cy="46" r="20" fill="#f3efd2"/><circle cx="${W * 0.14 + 8}" cy="42" r="18" fill="#2a3158"/>`;
+        t += `<path d="M${W * 0.62} 0 L${W * 0.58} 70 L${W * 0.62} 66 L${W * 0.56} 140" fill="none" stroke="#fff6a8" stroke-width="5" stroke-linejoin="round"/>`;
+        t += '<g stroke="#bcd0ff" stroke-width="1.6" opacity=".4">';
+        for (let i = 0; i < Math.round(H / 7); i++) { const x = (i * 83) % W, y = (i * 61) % H; t += `<path d="M${x} ${y} l-6 16"/>`; }
+        return t + '</g>';
+      } },
+    5: { sky: ['#ff9a6a', '#ffe9b8'], grass: ['#a6d47c', '#86bd5f'], water: ['#59b4e6', '#2f86bd'], hills: ['#b9dc8a', '#9ccb6d'],
+      over: (W, H, top) => `<defs><radialGradient id="cm-dawn"><stop offset="0" stop-color="#fff2a8" stop-opacity="1"/><stop offset="1" stop-color="#ffd67a" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="#ffb36b" opacity=".12"/><circle cx="${W * 0.5}" cy="${top - 52}" r="190" fill="url(#cm-dawn)" opacity=".8"/>` },
+  };
+  /* Qué dibujo lleva la salida y la puerta de cada nivel (la puerta de uno es la salida del siguiente). */
+  const START_PIECE = { S: 'S', T: 'x', U: 'a', W: 'r', Y: 'd' };
+  const GATE_PIECE = { F: 'F', G: 'x', H: 'a', I: 'r', J: 'd' };
+
   /* ---------- geometría: dónde va cada casilla ---------- */
   function geometry(len, wide) {
     const W = wide ? 1000 : 600;
@@ -144,7 +169,7 @@
   const overlap = (a, b) => !(a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1);
 
   /* ---------- el dibujo ---------- */
-  function build(board, wide) {
+  function build(board, wide, theme) {
     const len = board.length;
     const G = geometry(len, wide);
     const { W, H, cells, cell } = G;
@@ -187,8 +212,8 @@
     const sx = Math.min(W - 70 * sS, Math.max(70 * sS, first.x + 10));
     const sy = H - 40 * sS - 4;
     const fixed = [
-      { code: 'S', x: sx, y: sy, s: sS * 1.02 },
-      { code: 'F', x: fx, y: fy, s: sF },
+      { code: START_PIECE[board[0]] || 'S', x: sx, y: sy, s: sS * 1.02 },
+      { code: GATE_PIECE[board[len - 1]] || 'F', x: fx, y: fy, s: sF },
     ];
     placed.push({ x1: sx - 59 * sS, x2: sx + 59 * sS, y1: sy - 42 * sS, y2: sy + 42 * sS });
 
@@ -237,8 +262,43 @@
       `<rect y="${f1(riverY)}" width="${W}" height="${riverH}" fill="url(#cm-water)"/>${waves}` +
       `<rect y="${f1(riverY + riverH)}" width="${W}" height="5" fill="#d8c48a" opacity=".85"/>` +
       hills + decoSvg + thingSvg + road;
-    return { W, H, cell, cells, art, per: G.per, rows: G.rows };
+    const T = THEMES[theme];
+    let svg = art;
+    if (T) {
+      [['#8fd3f4', T.sky[0]], ['#e8f7ff', T.sky[1]], ['#9bd978', T.grass[0]], ['#7cc15a', T.grass[1]], ['#5fb8e8', T.water[0]], ['#3b92cf', T.water[1]], ['#a5dc80', T.hills[0]], ['#86c862', T.hills[1]]]
+        .forEach(([from, to]) => { svg = svg.split(from).join(to); });
+      svg += T.over(W, H, G.top);
+    }
+    return { W, H, cell, cells, art: svg, per: G.per, rows: G.rows };
   }
 
-  window.CaminoArt = { build, geometry };
+  /* ---------- el premio (nivel 6): la Ciudad Celestial en fiesta, con fuegos artificiales y un banquete ---------- */
+  function celebrate() {
+    const W = 1000, H = 560;
+    let s = '<defs><linearGradient id="cm-g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".55" stop-color="#ffd0e0"/><stop offset="1" stop-color="#b9e8ff"/></linearGradient>' +
+      '<radialGradient id="cm-glow6"><stop offset="0" stop-color="#fff9c4"/><stop offset="1" stop-color="#fff9c4" stop-opacity="0"/></radialGradient></defs>' +
+      `<rect width="${W}" height="${H}" fill="url(#cm-g6)"/><circle cx="500" cy="190" r="260" fill="url(#cm-glow6)"/>`;
+    let rr = '';
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, b = a + 0.1; rr += `M500 190L${f1(500 + Math.cos(a) * 520)} ${f1(190 + Math.sin(a) * 520)}L${f1(500 + Math.cos(b) * 520)} ${f1(190 + Math.sin(b) * 520)}Z`; }
+    s += `<path d="${rr}" fill="#fff6b8" opacity=".35"/>`;
+    s += '<ellipse cx="500" cy="470" rx="620" ry="120" fill="#8fd16a"/><ellipse cx="200" cy="500" rx="300" ry="70" fill="#7cc15a"/><ellipse cx="820" cy="505" rx="300" ry="70" fill="#7cc15a"/>';
+    s += `<g transform="translate(500 268) scale(2.2)">${PIECES.F()}</g>`;
+    const col = ['#e6465a', '#3f8fd6', '#f2b83a', '#4aa55a', '#b58be0', '#ee8a3c'];
+    for (let i = 0; i < 80; i++) { const x = (i * 131) % W, y = ((i * 71) % 400) + 10; s += `<rect x="${x}" y="${y}" width="9" height="5" rx="1.5" fill="${col[i % 6]}" transform="rotate(${(i * 37) % 180} ${x} ${y})" opacity=".9"/>`; }
+    [[170, 120, '#e6465a'], [830, 100, '#3f8fd6'], [330, 70, '#f2b83a'], [690, 60, '#4aa55a']].forEach(([x, y, c]) => {
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        s += `<line x1="${f1(x + Math.cos(a) * 14)}" y1="${f1(y + Math.sin(a) * 14)}" x2="${f1(x + Math.cos(a) * 46)}" y2="${f1(y + Math.sin(a) * 46)}" stroke="${c}" stroke-width="3.4" stroke-linecap="round"/><circle cx="${f1(x + Math.cos(a) * 54)}" cy="${f1(y + Math.sin(a) * 54)}" r="3" fill="${c}"/>`;
+      }
+    });
+    s += `<rect x="220" y="450" width="560" height="26" rx="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><rect x="236" y="476" width="14" height="50" fill="#a8762f"/><rect x="750" y="476" width="14" height="50" fill="#a8762f"/>`;
+    [['#e6465a', 270], ['#f2b83a', 340], ['#4aa55a', 410], ['#3f8fd6', 480], ['#ee8a3c', 550], ['#b58be0', 620], ['#e6465a', 690]].forEach(([c, x]) => { s += `<circle cx="${x}" cy="440" r="15" fill="${c}" stroke="${INK}" stroke-width="1.3"/><circle cx="${x - 5}" cy="435" r="4" fill="#fff" opacity=".45"/>`; });
+    [[150, '#8a5cc4'], [330, '#d9534f'], [670, '#3f8fd6'], [850, '#c98f00']].forEach(([x, c]) => {
+      s += `<g transform="translate(${x} 500)"><ellipse cx="0" cy="40" rx="24" ry="6" fill="#000" opacity=".18"/><rect x="-14" y="-24" width="28" height="48" rx="12" fill="${c}" stroke="${INK}" stroke-width="1.4"/><circle cx="0" cy="-36" r="14" fill="#f2c9a0" stroke="${INK}" stroke-width="1.4"/><path d="M-12 -34 q12 -20 24 0z" fill="#5b3b1c"/><path d="M-14 -14 L-30 -42 M14 -14 L30 -42" stroke="${c}" stroke-width="9" stroke-linecap="round"/><circle cx="-31" cy="-45" r="5.5" fill="#f2c9a0" stroke="${INK}" stroke-width="1.1"/><circle cx="31" cy="-45" r="5.5" fill="#f2c9a0" stroke="${INK}" stroke-width="1.1"/><path d="M-6 -33 q6 6 12 0" fill="none" stroke="${INK}" stroke-width="1.5"/></g>`;
+    });
+    s += '<text x="500" y="72" text-anchor="middle" font-size="52" fill="#fff" stroke="#9a6f00" stroke-width="9" paint-order="stroke" style="font-family:\'Uncial Antiqua\',Georgia,serif">¡Gozo en el Señor!</text>';
+    return { W, H, art: s };
+  }
+
+  window.CaminoArt = { build, geometry, celebrate };
 })();

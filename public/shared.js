@@ -20,6 +20,8 @@
   const LEVELS = ['all', 'easy', 'hard'];
   const MODES = ['quiz', 'camino'];   // trivia clásica | Progreso del Peregrino (tablero con dados)
   const LENS = [24, 36, 48, 100];     // casillas del camino: corto, normal, largo, épico
+  const LVS = [0, 3, 5];              // niveles: 0 = un solo tablero; 3 = jornada corta; 5 = jornada completa
+  const LV_LEN = 35;                  // casillas de cada nivel
   const AVATARS = [
     { k: 'david', e: '🐑', n: 'David' },
     { k: 'noe', e: '🌈', n: 'Noé' },
@@ -83,14 +85,15 @@
   }
 
   /* ----- ajustes de partida ----- */
-  function defaultSettings() { return { mode: 'quiz', len: 36, rounds: 10, secs: 20, level: 'all', cats: ALL_CATS.slice() }; }
+  function defaultSettings() { return { mode: 'quiz', len: 36, lv: 5, rounds: 10, secs: 20, level: 'all', cats: ALL_CATS.slice() }; }
 
   /* Aplica solo los cambios válidos; ignora lo que no entiende. Siempre devuelve un objeto nuevo. */
   function normalizeSettings(base, patch) {
-    const s = { mode: base.mode || 'quiz', len: base.len || 36, rounds: base.rounds, secs: base.secs, level: base.level, cats: base.cats.slice() };
+    const s = { mode: base.mode || 'quiz', len: base.len || 36, lv: LVS.includes(base.lv) ? base.lv : 5, rounds: base.rounds, secs: base.secs, level: base.level, cats: base.cats.slice() };
     if (patch && typeof patch === 'object') {
       if (MODES.includes(patch.mode)) s.mode = patch.mode;
       if (LENS.includes(patch.len)) s.len = patch.len;
+      if (LVS.includes(patch.lv)) s.lv = patch.lv;
       if (ROUNDS.includes(patch.rounds)) s.rounds = patch.rounds;
       if (SECS.includes(patch.secs)) s.secs = patch.secs;
       if (LEVELS.includes(patch.level)) s.level = patch.level;
@@ -145,6 +148,15 @@
     d: { name: 'Castillo de la Duda', icon: '⛓️', kind: 'skip', n: 1, short: 'Pierdes un turno', text: 'El gigante Desesperación lo encierra en el Castillo de la Duda. Pierde su próximo turno.' },
     m: { name: 'Montes Deleitosos', icon: '🌄', kind: 'again', short: 'Tiras otra vez', text: 'Los pastores de los Montes Deleitosos le muestran la Ciudad a lo lejos. ¡Tira otra vez!' },
     u: { name: 'Valle de la Sombra de Muerte', icon: '🌑', kind: 'hard', n: 2, short: 'Pregunta difícil: si aciertas, avanzas 2 más', text: 'El valle es oscuro y peligroso. Debe responder una pregunta difícil: si acierta, avanza 2 casillas más.' },
+    // salidas y puertas de los niveles (la puerta de un nivel es la salida del siguiente)
+    T: { name: 'La Cruz', icon: '✝️', kind: 'start', short: 'Salida del nivel', text: 'Al pie de la cruz la carga cayó. El peregrino sigue su camino.' },
+    U: { name: 'Valle de la Humillación', icon: '🛡️', kind: 'start', short: 'Salida del nivel', text: 'El peregrino baja al valle con la armadura de Dios.' },
+    W: { name: 'Feria de la Vanidad', icon: '🎪', kind: 'start', short: 'Salida del nivel', text: 'Las luces de la feria brillan, pero el peregrino sigue adelante.' },
+    Y: { name: 'Castillo de la Duda', icon: '⛓️', kind: 'start', short: 'Salida del nivel', text: 'Con la llave de la Promesa, el peregrino sale del castillo.' },
+    G: { name: 'La Cruz', icon: '✝️', kind: 'gate', short: 'Responde bien para pasar la cruz', text: 'El peregrino llega al pie de la cruz. Para seguir debe responder bien.' },
+    H: { name: 'Valle de la Humillación', icon: '🛡️', kind: 'gate', short: 'Responde bien para entrar al valle', text: 'Al final del palacio comienza el valle. Para entrar debe responder bien.' },
+    I: { name: 'Feria de la Vanidad', icon: '🎪', kind: 'gate', short: 'Responde bien para pasar la feria', text: 'Se ven las luces de la feria. Para pasar de largo debe responder bien.' },
+    J: { name: 'Castillo de la Duda', icon: '⛓️', kind: 'gate', short: 'Responde bien para salir del castillo', text: 'La llave de la Promesa abre la puerta, si el peregrino responde bien.' },
     b: { name: 'Tierra de Beulah', icon: '🌷', kind: 'fwd', n: 2, short: 'Avanzas 2 casillas', text: 'En la Tierra de Beulah el aire es dulce y la Ciudad está cerca. ¡Avanza 2 casillas!' },
     w: { name: 'Señor Sabio Mundano', icon: '🎩', kind: 'back', n: 2, short: 'Retrocedes 2 casillas', text: 'El Señor Sabio Mundano le aconseja un atajo fácil, lejos del camino angosto. Retrocede 2 casillas.' },
     a: { name: 'Valle de la Humillación', icon: '🛡️', kind: 'hard', n: 2, short: 'Pregunta difícil: si aciertas, avanzas 2 más', text: 'En el valle lo ataca el terrible Apolión. Debe responder una pregunta difícil con la espada del Espíritu: si acierta, avanza 2 casillas más.' },
@@ -172,14 +184,14 @@
   /* Lugares distintos que hay en este camino, para la leyenda. */
   function boardLandmarks(board) {
     const seen = [];
-    for (const c of board) if (SQUARES[c] && c !== 'S' && c !== 'F' && !seen.includes(c)) seen.push(c);
+    for (const c of board) if (SQUARES[c] && SQUARES[c].kind !== 'start' && SQUARES[c].kind !== 'gate' && !seen.includes(c)) seen.push(c);
     return seen;
   }
 
   /* Reparte los lugares a lo largo del camino sin pegarlos entre sí y sin que un salto (avanzar o
      retroceder) caiga sobre otro lugar: así cada casilla con efecto se nota y no se encadenan. */
-  function placeLandmarks(len) {
-    const list = LANDMARKS[len] || LANDMARKS[36];
+  function placeLandmarks(len, forList) {
+    const list = forList || LANDMARKS[len] || LANDMARKS[36];
     const n = list.length;
     const at = {}; // posición -> código
     const dests = new Set();
@@ -233,10 +245,101 @@
     return out;
   }
 
+  /* =====================================================================================
+   *  Niveles: la partida por fases. Cada nivel es un tablero de 35 casillas con su fondo, sus
+   *  lugares del libro y su dificultad. Al cruzar la puerta se pasa al siguiente; después del
+   *  último viene el premio (gozo en el Señor). Con 3 niveles (jornada corta) se usan el 1, el 3 y el 5.
+   * ===================================================================================== */
+  const LV_MAP = { 3: [1, 3, 5], 5: [1, 2, 3, 4, 5] };
+  const LV_D = { 1: [1], 2: [1, 2], 3: [2], 4: [2, 3], 5: [3] };           // dificultades de las preguntas
+  const LV_START = ['S', 'T', 'U', 'W', 'Y'];                                // salida de cada tema
+  const LV_GATE = ['G', 'H', 'I', 'J', 'F'];                                 // puerta de cada tema
+  const LV_THEMES = {
+    1: { name: 'Los primeros pasos', stars: 1, diff: 'Fácil', lm: ['p', 'w', 'g', 'i'],
+      lines: ['Un paso firme en el camino angosto.', 'La carga pesa, pero la meta es segura.', 'El lodo del desaliento queda atrás si respondes con fe.'],
+      places: 'Ciudad de Destrucción, Pantano del Desaliento, Puerta Estrecha y Casa del Intérprete',
+      intro: 'El peregrino deja la Ciudad de Destrucción con su carga a cuestas. Cada respuesta es un paso firme.',
+      ok: '¡Bien! Sigue adelante por el camino angosto.', bad: 'Se hunde un poco en el lodo del desaliento…',
+      gate: 'Al pie de la cruz la carga cae de los hombros del peregrino.' },
+    2: { name: 'La subida', stars: 2, diff: 'Fácil a media', lm: ['h', 'f', 'l'],
+      lines: ['La subida es dura, pero hay descanso arriba.', 'Cada peldaño acerca al Palacio Hermoso.', 'Sube con paciencia: el Señor sostiene al que camina.'],
+      places: 'Colina de la Dificultad, Río del Agua de Vida y Palacio Hermoso',
+      intro: 'La Colina de la Dificultad es empinada, pero el descanso está arriba. La carga ya no pesa.',
+      ok: '¡Un peldaño más! Ya se ve el Palacio Hermoso.', bad: 'Resbala en la ladera. Respira y vuelve a intentarlo.',
+      gate: 'Las puertas del Palacio Hermoso se abren para el peregrino.' },
+    3: { name: 'Los valles', stars: 3, diff: 'Media', lm: ['u', 'e', 'c'],
+      lines: ['En el valle, la espada del Espíritu es la Palabra.', 'Poca luz y mucha fe: responde con calma.', 'Aunque ande en valle de sombra, no temerá mal alguno.'],
+      places: 'Valle de la Humillación, Valle de la Sombra de Muerte y Tierra Encantada',
+      intro: 'En el valle se pelea con la espada del Espíritu. Hay pocas luces y mucha fe.',
+      ok: 'La espada acertó: Apolión retrocede.', bad: 'La sombra se hace más densa. Confía y vuelve a intentarlo.',
+      gate: 'El peregrino atraviesa el valle y ve a lo lejos las luces de la Feria.' },
+    4: { name: 'Las pruebas', stars: 4, diff: 'Difícil', lm: ['r', 'c', 'w', 'd'],
+      lines: ['No todo lo que brilla en la feria es verdad.', 'La Duda quiere encadenar: responde con firmeza.', 'La llave de la Promesa abre cualquier cerradura.'],
+      places: 'Feria de la Vanidad, Prado del Camino Fácil y Castillo de la Duda',
+      intro: 'La Feria de la Vanidad brilla, pero no todo lo que brilla es verdad. Más allá espera el Castillo de la Duda.',
+      ok: '¡Firme! La llave de la Promesa gira en la cerradura.', bad: 'Las cadenas de la Duda lo retienen un momento.',
+      gate: 'La puerta del castillo cae. ¡El peregrino es libre!' },
+    5: { name: 'El río', stars: 5, diff: 'Muy difícil', lm: ['m', 'f', 'e', 'b'],
+      lines: ['El río es hondo, pero el Guía no suelta la mano.', 'Ya se ve la Ciudad: estas son las preguntas más duras.', 'Pisa firme: la orilla está cerca.'],
+      places: 'Montes Deleitosos, Río del Agua de Vida, Tierra de Beulah y Ciudad Celestial',
+      intro: 'Los Montes Deleitosos quedan atrás. Ante el peregrino, el río; al otro lado, la Ciudad. Estas son las preguntas más duras.',
+      ok: '¡Pisa firme en el río! La orilla está cerca.', bad: 'El agua sube, pero su Guía no lo suelta.',
+      gate: 'Cruza el río y las puertas de oro se abren.' },
+  };
+  /* El tema (1 a 5) que le toca al nivel n de una partida de `total` niveles. */
+  const themeOf = (total, n) => (LV_MAP[total] || LV_MAP[5])[clamp(n, 1, (LV_MAP[total] || LV_MAP[5]).length) - 1];
+  /* Versículos del premio. */
+  const JOY_VERSES = [
+    ['Regocijaos en el Señor siempre. Otra vez digo: ¡Regocijaos!', 'Filipenses 4:4'],
+    ['…el gozo de Jehová es vuestra fuerza.', 'Nehemías 8:10'],
+    ['En tu presencia hay plenitud de gozo; delicias a tu diestra para siempre.', 'Salmo 16:11'],
+    ['Os he dicho estas cosas para que mi gozo esté en vosotros, y vuestro gozo sea cumplido.', 'Juan 15:11'],
+  ];
+  /* Tablero de un nivel: 35 casillas; `last` = es el último nivel (su puerta es la Ciudad Celestial). */
+  function buildLevelBoard(theme, last, cats, seed) {
+    const T = LV_THEMES[theme] || LV_THEMES[1];
+    const use = ALL_CATS.filter((c) => (cats || ALL_CATS).includes(c));
+    const themes = use.length ? use : ALL_CATS;
+    const r = rng('nivel:' + theme + ':' + seed);
+    const at = placeLandmarks(LV_LEN, T.lm);
+    let bag = [], lastCat = '';
+    const nextCat = () => {
+      if (!bag.length) {
+        bag = shuffle(themes, r);
+        if (themes.length > 1 && bag[0] === lastCat) bag.push(bag.shift());
+      }
+      lastCat = bag.shift();
+      return lastCat;
+    };
+    let out = '';
+    for (let i = 0; i < LV_LEN; i++) {
+      if (i === 0) out += LV_START[theme - 1];
+      else if (i === LV_LEN - 1) out += last ? 'F' : LV_GATE[theme - 1];
+      else if (at[i]) out += at[i];
+      else out += CAT_LETTER[nextCat()];
+    }
+    return out;
+  }
+
   /* Preguntas para una casilla del camino. `cat` = tema de la casilla; null = pregunta difícil
      (lugares difíciles y puerta final), de cualquier tema activo. Si los filtros dejan el grupo
      vacío se relajan, para que nunca falte una pregunta. */
-  function poolBoard(st, cat) {
+  function poolBoard(st, cat, theme) {
+    if (theme) { // por niveles: manda la dificultad del nivel, no el filtro de la sala
+      const allowed = LV_D[theme] || [1, 2, 3];
+      const themes = st.cats && st.cats.length ? st.cats : ALL_CATS;
+      const base = bank.filter((q) => themes.includes(q.c) && (!cat || q.c === cat));
+      let pool = base.filter((q) => allowed.includes(q.d));
+      if (!cat) { // lugares difíciles y puerta: lo más difícil que permite el nivel
+        const top = Math.max(...allowed);
+        const hard = pool.filter((q) => q.d === top);
+        if (hard.length >= 6) pool = hard;
+      }
+      if (pool.length < 3) pool = base.filter((q) => q.d >= Math.min(...allowed));
+      if (pool.length < 3) pool = base;
+      if (!pool.length) pool = bank.slice();
+      return pool;
+    }
     const lvl = (q) => st.level === 'all' || (st.level === 'easy' ? q.d <= 1 : q.d >= 2);
     let pool = [];
     if (cat) {
@@ -292,10 +395,10 @@
   }
 
   return {
-    MAX_PLAYERS, ALL_CATS, CATS, ROUNDS, SECS, LEVELS, MODES, LENS, AVATARS, VERSES, VERSES_CAMINO,
+    MAX_PLAYERS, ALL_CATS, CATS, ROUNDS, SECS, LEVELS, MODES, LENS, LVS, LV_LEN, LV_MAP, LV_D, LV_START, LV_GATE, LV_THEMES, JOY_VERSES, themeOf, AVATARS, VERSES, VERSES_CAMINO,
     CAT_LETTER, LETTER_CAT, CAT_ICONS, SQUARES, LANDMARKS,
     avatarOf, clamp, hashStr, rng, shuffle, roman,
     defaultSettings, normalizeSettings, poolFor, pickQuestions, buildQ, scoreRound, totalsFrom,
-    buildBoard, squareInfo, boardLandmarks, poolBoard,
+    buildBoard, buildLevelBoard, squareInfo, boardLandmarks, poolBoard,
   };
 });

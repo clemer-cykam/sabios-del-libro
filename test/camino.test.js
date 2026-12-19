@@ -14,7 +14,7 @@ const { sleep, withApp, connected, lobby, allUntil } = require('../testlib/helpe
 /* Relojes acelerados del camino. Una pregunta de «15 s» dura 600 ms. */
 const CAMP = {
   questionMs: (secs) => secs * 40, graceMs: 80, settleMs: 30, tickMs: 10,
-  rollMs: 700, moveMs: () => 40, eventMs: 250, campRevealMs: 300, specGraceMs: 150, offTurnMs: 200,
+  rollMs: 700, levelMs: 250, moveMs: () => 40, eventMs: 250, campRevealMs: 300, specGraceMs: 150, offTurnMs: 200,
 };
 
 /* Un camino de 24 casillas con todos los lugares en sitios conocidos:
@@ -40,7 +40,7 @@ const statesOf = (c) => c.log.filter((m) => m.t === 'room');
    `board` cambia el camino por uno conocido (null deja el generado); nadie ha tirado todavía. */
 async function game(app, n, patch = {}, board = TB) {
   const { cs, code, room } = await lobby(app, n);
-  cs[0].send({ t: 'settings', patch: { mode: 'camino', len: 24, secs: 15, ...patch } });
+  cs[0].send({ t: 'settings', patch: { mode: 'camino', len: 24, lv: 0, secs: 15, ...patch } });
   await cs[0].until((s) => s.settings.mode === 'camino', 'el modo camino');
   cs[0].send({ t: 'start' });
   await allUntil(cs, (s) => s.phase === 'roll', 'la primera tirada');
@@ -102,7 +102,7 @@ campTest('ajustes del camino: solo el anfitrión, valores válidos y no se cambi
   B.send({ t: 'settings', patch: { mode: 'camino' } });
   await sleep(50);
   assert.equal(A.state.settings.mode, 'quiz', 'un invitado no cambia el modo');
-  A.send({ t: 'settings', patch: { mode: 'camino', len: 48 } });
+  A.send({ t: 'settings', patch: { mode: 'camino', len: 48, lv: 0 } });
   await allUntil(cs, (s) => s.settings.mode === 'camino' && s.settings.len === 48, 'modo y largo');
   A.send({ t: 'settings', patch: { mode: 'rayuela', len: 50 } });
   A.send({ t: 'settings', patch: { secs: 15 } });
@@ -784,3 +784,43 @@ campTest('simulación de una partida de 4: cada foto cumple las reglas y alguien
   assert.ok(f.hits[f.winner] >= 1, 'quien gana acertó la pregunta de la puerta');
   assert.ok(seen.length > 30, `la partida duró ${seen.length} fotos`);
 }, { rollDie: null, moveMs: () => 5, eventMs: 40, campRevealMs: 40, settleMs: 15, specGraceMs: 60, rollMs: 2000 }, { timeout: 90000 });
+
+/* ---------- por niveles ---------- */
+
+campTest('ajustes: la partida por niveles (3 o 5) se elige antes de empezar y un valor inventado se ignora', async (app) => {
+  const { cs } = await lobby(app, 2);
+  const [A] = cs;
+  assert.equal(A.state.settings.lv, 5, 'por defecto, 5 niveles');
+  A.send({ t: 'settings', patch: { mode: 'camino', lv: 3 } });
+  await allUntil(cs, (s) => s.settings.lv === 3, 'jornada corta');
+  A.send({ t: 'settings', patch: { lv: 4 } });
+  A.send({ t: 'settings', patch: { secs: 15 } });
+  await allUntil(cs, (s) => s.settings.secs === 15, 'los segundos');
+  assert.equal(A.state.settings.lv, 3, 'un número de niveles inventado se ignora');
+});
+
+campTest('por niveles: cruzar la puerta del nivel da 3 estrellas, hay pausa y empieza el nivel siguiente', async (app) => {
+  const { cs, room } = await game(app, 2, { lv: 3 }, null);
+  const [A, B] = cs;
+  let s = A.state;
+  assert.equal(s.lv.n, 1);
+  assert.equal(s.lv.total, 3);
+  assert.equal(s.board.length, 35);
+  assert.equal(s.board[0], 'S');
+  assert.equal(s.board[34], 'G', 'la puerta del nivel 1 es la cruz');
+  await rollFrom(app, cs, room, 33, 1); // llega a la puerta (casilla 34)
+  s = await A.until((st) => st.phase === 'question', 'la pregunta de la puerta');
+  assert.equal(s.camp.gate, true);
+  await answerQ(cs, room, { actor: true, others: false });
+  const r = await A.until((st) => st.phase === 'reveal', 'el resultado');
+  assert.equal(r.mv.lvUp, true);
+  assert.equal(r.mv.win, false, 'todavía no es la Ciudad Celestial');
+  assert.equal(r.stars[uidOf(A)], 4, '3 de la puerta + 1 del acierto');
+  const up = await A.until((st) => st.phase === 'level', 'la pausa entre niveles');
+  assert.deepEqual(up.up, { from: 1, to: 2, uid: uidOf(A) });
+  assert.ok(up.nextMs > 0);
+  const n2 = await A.until((st) => st.phase === 'roll' && st.lv.n === 2, 'el nivel 2');
+  assert.equal(n2.board[0], 'U', 'el nivel 2 de la jornada corta es el tercer tema (el valle)');
+  assert.deepEqual(n2.pos, { [uidOf(A)]: 0, [uidOf(B)]: 0 });
+  assert.equal(n2.wins[uidOf(A)], 1);
+});

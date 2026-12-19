@@ -125,12 +125,12 @@ withApp('solo el anfitrión cambia los ajustes y los valores inválidos se ignor
   assert.equal(A.state.settings.rounds, 10);
   A.send({ t: 'settings', patch: { rounds: 15, secs: 30, level: 'hard', cats: ['at', 'zz', 'nt'] } });
   await B.until((s) => s.settings.rounds === 15, 'ajustes nuevos');
-  assert.deepEqual(B.state.settings, { mode: 'quiz', len: 36, rounds: 15, secs: 30, level: 'hard', cats: ['at', 'nt'] });
+  assert.deepEqual(B.state.settings, { mode: 'quiz', len: 36, lv: 5, rounds: 15, secs: 30, level: 'hard', cats: ['at', 'nt'] });
   A.send({ t: 'settings', patch: { rounds: 7, secs: 'x', level: 3, cats: [] } });
   A.send({ t: 'settings', patch: null });
   A.send({ t: 'settings' });
   await sleep(80);
-  assert.deepEqual(A.state.settings, { mode: 'quiz', len: 36, rounds: 15, secs: 30, level: 'hard', cats: ['at', 'nt'] });
+  assert.deepEqual(A.state.settings, { mode: 'quiz', len: 36, lv: 5, rounds: 15, secs: 30, level: 'hard', cats: ['at', 'nt'] });
   assert.equal(A.state.pool, SH.poolFor(A.state.settings).length);
   // sin preguntas que cumplan el filtro no se puede empezar, y las rondas se recortan si hay pocas
   A.send({ t: 'settings', patch: { cats: ['vs'], level: 'hard', rounds: 20 } });

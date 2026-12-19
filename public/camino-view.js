@@ -23,7 +23,7 @@
 
   window.createBoardView = function createBoardView(ctx) {
     const { SH, h, On, isOpen, send, toast, leaveRoom, finePointer, joinRematch } = ctx;
-    const { CATS, CAT_ICONS, SQUARES, VERSES_CAMINO, clamp, avatarOf } = SH;
+    const { CATS, CAT_ICONS, SQUARES, VERSES_CAMINO, LV_THEMES, JOY_VERSES, clamp, avatarOf } = SH;
 
     const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -39,6 +39,14 @@
     const cellName = (s, i) => (i === 0 ? 'Salida' : i === s.board.length - 1 ? 'Ciudad Celestial' : 'Casilla ' + i);
     /* «la salida», «la casilla 7», «la puerta»: para frases como «vuelves a …» */
     const ref = (s, i) => (i === 0 ? 'la salida' : i === s.board.length - 1 ? 'la puerta' : 'la casilla ' + i);
+
+    /* Por niveles: el tema del nivel en curso (nombre, dificultad, textos) y la puerta de este tablero. */
+    const theme = (s) => (s.lv ? LV_THEMES[s.lv.theme] : null);
+    const starRow = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+    const gateSq = (s) => SQUARES[s.board[s.board.length - 1]] || SQUARES.F;
+    /* «la puerta de la Ciudad Celestial», «la puerta de la Feria de la Vanidad» */
+    const gateRef = (s) => 'la puerta de ' + (gateSq(s).name === 'Ciudad Celestial' ? 'la Ciudad Celestial' : gateSq(s).name.replace(/^La /, 'la ').replace(/^El /, 'el '));
+    const stars = (s, uid) => (s.stars && s.stars[uid]) || 0;
 
     /* ----- el dado ----- */
     function Die() {
@@ -118,7 +126,7 @@
       const last = s.board.length - 1;
       let t = me ? `Sacaste un ${d.v}.` : `${nm} sacó un ${d.v}.`;
       if (steps > 0) t += me ? ` Avanzas ${casillas(steps)}.` : ` Avanza ${casillas(steps)}.`;
-      if (d.to === last) t += me ? ' ¡Llegas a la puerta de la Ciudad Celestial!' : ' ¡Llega a la puerta de la Ciudad Celestial!';
+      if (d.to === last) t += me ? ` ¡Llegas a ${gateRef(s)}!` : ` ¡Llega a ${gateRef(s)}!`;
       return t;
     }
     /* [icono, texto, clase] del resultado de la pregunta */
@@ -129,6 +137,7 @@
       const none = !!(s.res && s.res[m.uid] && s.res[m.uid].c < 0);
       if (m.gate) {
         if (m.win) return ['🏰', me ? '¡Entraste a la Ciudad Celestial!' : `¡${nm} entró a la Ciudad Celestial!`, 'ok'];
+        if (m.lvUp) return [gateSq(s).icon, me ? `¡Cruzaste ${gateRef(s)}! Ganas 3 ★.` : `¡${nm} cruzó ${gateRef(s)} y gana 3 ★!`, 'ok'];
         return ['🚪', me ? 'La puerta sigue cerrada. Lo intentarás en tu próximo turno.' : `La puerta sigue cerrada para ${nm}. Lo intentará en su próximo turno.`, 'bad'];
       }
       if (m.ok) {
@@ -151,7 +160,8 @@
         case 'event': return `${me ? 'Llegaste' : nm + ' llegó'} a ${SQUARES[s.ev.code].name}. ${effectLine(s, s.ev, s.turn)}`;
         case 'question': return me ? 'Te toca responder una pregunta.' : `${nm} responde una pregunta.` + (s.shared ? '' : ' Tú también puedes responder.');
         case 'reveal': return verdict(s)[1];
-        case 'final': return s.winner ? `${P(s, s.winner).name} llegó a la Ciudad Celestial.` : 'La partida terminó.';
+        case 'level': return `¡Nivel ${s.up.from} superado! ${P(s, s.up.uid).name} cruzó primero la puerta. Sigue el nivel ${s.up.to}.`;
+        case 'final': return s.lv ? 'Terminó el Progreso del Peregrino. Gozo en el Señor.' : s.winner ? `${P(s, s.winner).name} llegó a la Ciudad Celestial.` : 'La partida terminó.';
         default: return '';
       }
     }
@@ -170,7 +180,7 @@
         h('div', { class: 'bar' }, h('div', { class: 'bar-top' }, codeTag, roundMark), h('div', { class: 'prog', 'aria-hidden': 'true' }, progFill)),
         seals, boardBox, stage, foot, say);
 
-      let boardKey = '', cardKey = '', mode = '', narrowMini = null, boardStr = '';
+      let boardKey = '', cardKey = '', mode = '', narrowMini = null, boardStr = '', boardTheme = 0;
       const f2 = (n) => String(Math.round(n * 100) / 100);
       let B = null;                    // partes del camino: celdas, fichas, mini recorrido
       let st = {}, ft = {};            // referencias de la tarjeta y del pie actuales
@@ -228,6 +238,7 @@
         return h('details', { class: 'legend-box' },
           h('summary', null, 'Leyenda y reglas'),
           h('div', { class: 'lg' },
+            s.lv ? h('p', null, `Esta partida tiene ${s.lv.total} niveles de 35 casillas, de fácil a muy difícil. Quien acierta primero la pregunta de la puerta gana 3 ★ y el nivel termina para todos; cada acierto suma 1 ★. Al final se premia con el gozo en el Señor.`) : null,
             h('p', null, 'Tira el dado y avanza. Si caes en una casilla de pregunta, respóndela: si aciertas te quedas; si fallas, vuelves a la casilla de donde saliste. Con un 6 y un acierto, tiras otra vez. Todos pueden responder, pero solo la respuesta de quien tiró mueve su ficha; las demás suman aciertos. Para entrar a la Ciudad Celestial hay que acertar la pregunta de la puerta.'),
             h('ul', { class: 'lg-list' }, cats.map((c) => h('li', null, h('span', { class: 'em', 'aria-hidden': 'true' }, CAT_ICONS[c]), h('span', null, h('strong', null, CATS[c]), ' · pregunta')))),
             h('ul', { class: 'lg-list' }, SH.boardLandmarks(s.board).map((code) => {
@@ -238,7 +249,7 @@
 
       /* Dibuja el mapa y pone cada casilla en su sitio (el camino serpentea de abajo hacia arriba). */
       function layout(wide) {
-        const A = window.CaminoArt.build(boardStr, wide);
+        const A = window.CaminoArt.build(boardStr, wide, boardTheme);
         B.art.setAttribute('viewBox', `0 0 ${A.W} ${A.H}`);
         B.art.innerHTML = A.art;
         B.map.style.setProperty('--ar', `${A.W} / ${A.H}`);
@@ -323,7 +334,7 @@
       function syncLayout(s) {
         const wide = window.innerWidth >= 640;
         const want = wide ? 'wide' : 'narrow';
-        if (want !== mode) { mode = want; boardStr = s.board; layout(wide); }
+        if (want !== mode) { mode = want; boardStr = s.board; boardTheme = s.lv ? s.lv.theme : 0; layout(wide); }
         const mini = !wide && (s.phase === 'question' || s.phase === 'reveal' || s.phase === 'final');
         if (mini !== narrowMini) { narrowMini = mini; B.map.hidden = mini; B.mini.hidden = !mini; }
       }
@@ -362,7 +373,7 @@
         seals.replaceChildren(...s.roster.map((uid, i) => {
           const p = P(s, uid);
           const pos = s.pos[uid] || 0;
-          const here = s.phase === 'final' && s.winner === uid ? 'Ciudad Celestial' : pos === 0 ? 'Salida' : pos >= B.last ? 'En la puerta' : 'Casilla ' + pos;
+          const here = s.phase === 'final' && s.winner === uid ? 'Ciudad Celestial' : s.phase === 'level' && pos >= B.last ? 'Cruzó la puerta' : pos === 0 ? 'Salida' : pos >= B.last ? 'En la puerta' : 'Casilla ' + pos;
           const turn = uid === s.turn && s.phase !== 'final';
           const hits = s.hits[uid] || 0;
           return h('li', {
@@ -371,7 +382,7 @@
           },
           h('span', { class: 'tok', 'aria-hidden': 'true' }, avatarOf(p.av).e),
           h('span', { class: 'who' }, turn ? h('span', { class: 'dc', 'aria-hidden': 'true' }, '🎲 ') : null, p.name || 'Jugador', uid === s.you && !s.shared ? h('span', { class: 'you' }, ' (tú)') : null),
-          h('span', { class: 'sc' }, h('span', { class: 'ps' }, here), h('span', { class: 'ht', 'aria-label': plural(hits, 'acierto', 'aciertos') }, '✓ ' + hits)),
+          h('span', { class: 'sc' }, h('span', { class: 'ps' }, here), s.lv ? h('span', { class: 'ht', 'aria-label': plural(stars(s, uid), 'estrella', 'estrellas') }, '★ ' + stars(s, uid)) : h('span', { class: 'ht', 'aria-label': plural(hits, 'acierto', 'aciertos') }, '✓ ' + hits)),
           answered.has(uid) ? h('span', { class: 'done', 'aria-label': 'Ya respondió' }, '✓') : null);
         }));
       }
@@ -384,6 +395,7 @@
         else if (s.phase === 'event') buildEvent(s);
         else if (s.phase === 'question') buildQuestion(s);
         else if (s.phase === 'reveal') buildReveal(s);
+        else if (s.phase === 'level') buildLevel(s);
         else buildFinal(s);
         buildFoot(s);
       }
@@ -446,6 +458,14 @@
           h('p', { class: 'effect' }, effectLine(s, ev, s.turn))));
       }
 
+      /* Línea con el sabor del nivel: «Un paso firme en el camino angosto.» */
+      function lvLine(s, kind) {
+        const T = theme(s);
+        if (!T) return null;
+        const text = kind === 'gate' ? T.gate : T.lines[(s.q || 0) % T.lines.length];
+        return h('p', { class: 'lvline' }, h('span', { class: 'lvtag' }, `Nivel ${s.lv.n} · ${T.name}`), ' ', text);
+      }
+
       function buildQuestion(s) {
         const Qd = s.Q;
         const c = s.camp;
@@ -461,17 +481,18 @@
         const timer = h('div', { class: 'timer', role: 'timer', 'aria-label': 'Tiempo restante' }, num, h('div', { class: 't-bar' }, fill));
         const status = h('p', { class: 'qstatus', 'aria-live': 'polite' });
         let who;
-        if (c.gate) who = me ? 'Estás ante la puerta de la Ciudad Celestial: responde bien para entrar.' : `${nm} está ante la puerta de la Ciudad Celestial.`;
+        if (c.gate) who = me ? `Estás ante ${gateRef(s)}: responde bien para ${s.lv && s.lv.n < s.lv.total ? 'pasar' : 'entrar'}.` : `${nm} está ante ${gateRef(s)}.`;
         else if (c.hard) who = me ? `${sq.name}: pregunta difícil. Si aciertas, avanzas 2 casillas más.` : `${nm} responde una pregunta difícil en ${sq.name}.`;
         else who = me ? `Respondes para quedarte en ${ref(s, c.to)}.` : `${nm} responde para quedarse en ${ref(s, c.to)}.`;
         st = { optBtns, num, fill, timer, status };
         stage.replaceChildren(h('article', { class: 'leaf enter' },
           h('div', { class: 'leaf-top' },
-            h('span', { class: 'numeral sqi', 'aria-hidden': 'true' }, c.gate ? SQUARES.F.icon : sq.icon),
+            h('span', { class: 'numeral sqi', 'aria-hidden': 'true' }, c.gate ? gateSq(s).icon : sq.icon),
             h('div', { class: 'qhead' },
               h('span', { class: 'chip' }, (CAT_ICONS[Qd.cat] || '') + ' ' + (CATS[Qd.cat] || '')),
               h('span', { class: 'qwho' }, who)),
             timer),
+          lvLine(s, c.gate ? 'gate' : 'q'),
           h('h2', { class: 'qtext' }, Qd.text),
           h('ol', { class: 'opts' }, optBtns.map((b) => h('li', null, b))),
           status));
@@ -507,14 +528,43 @@
         const sq = SH.squareInfo(s.board, c.to);
         stage.replaceChildren(h('article', { class: 'leaf enter' },
           h('div', { class: 'leaf-top' },
-            h('span', { class: 'numeral sqi', 'aria-hidden': 'true' }, c.gate ? SQUARES.F.icon : sq.icon),
+            h('span', { class: 'numeral sqi', 'aria-hidden': 'true' }, c.gate ? gateSq(s).icon : sq.icon),
             h('span', { class: 'chip' }, (CAT_ICONS[Qd.cat] || '') + ' ' + (CATS[Qd.cat] || ''))),
           h('div', { class: 'verdict ' + vc }, h('span', { class: 'vi', 'aria-hidden': 'true' }, vi), h('span', null, vt)),
+          theme(s) ? h('p', { class: 'lvline' }, h('span', { class: 'lvtag' }, `Nivel ${s.lv.n}`), ' ', s.mv.gate && s.mv.ok ? theme(s).gate : s.mv.ok ? theme(s).ok : theme(s).bad) : null,
           h('h2', { class: 'qtext' }, Qd.text),
           h('ol', { class: 'opts' }, optEls),
           h('div', { class: 'reveal-grid' },
             rows,
             h('div', { class: 'explain' }, Qd.expl, Qd.ref ? h('span', { class: 'ref' }, 'Referencia: ' + Qd.ref) : null))));
+      }
+
+      /* Pausa entre niveles: quién cruzó primero, cómo van las estrellas y qué viene. */
+      function buildLevel(s) {
+        const up = s.up;
+        const T = theme(s);
+        const next = LV_THEMES[SH.themeOf(s.lv.total, up.to)];
+        const win = up.uid;
+        const me = second(s, win);
+        const order = s.roster.slice().sort((a, b) => stars(s, b) - stars(s, a) || seatOf(s, a) - seatOf(s, b));
+        const rows = h('ul', { class: 'results lvrows' }, order.map((uid) => h('li', { style: `--c:var(--seat${seatOf(s, uid)})` },
+          h('span', { class: 'pk', 'aria-hidden': 'true', style: `--c:var(--seat${seatOf(s, uid)})` }, avatarOf(P(s, uid).av).e),
+          h('span', null, h('span', { class: 'rn' }, P(s, uid).name), h('br'), h('span', { class: 'rd' }, `${plural((s.wins && s.wins[uid]) || 0, 'nivel ganado', 'niveles ganados')} · ${plural(s.hits[uid] || 0, 'acierto', 'aciertos')}`)),
+          h('span', { class: 'rp' }, '★ ' + stars(s, uid)))));
+        st = { cta: null };
+        stage.replaceChildren(h('article', { class: 'leaf enter lvup' },
+          h('div', { class: 'leaf-top' },
+            h('span', { class: 'numeral sqi', 'aria-hidden': 'true' }, gateSq(s).icon),
+            h('div', { class: 'qhead' },
+              h('h2', { class: 'evt-name' }, `¡Nivel ${up.from} superado!`),
+              h('p', { class: 'evt-who' }, me ? '¡Cruzaste primero la puerta! Ganas 3 ★.' : `${P(s, win).name} cruzó primero la puerta y gana 3 ★.`))),
+          h('p', { class: 'flavor' }, T.gate),
+          rows,
+          h('div', { class: 'nextlv' },
+            h('span', { class: 'lvtag' }, `Sigue · Nivel ${up.to} de ${s.lv.total}`),
+            h('h3', null, next.name, ' ', h('span', { class: 'stars', 'aria-label': `Dificultad: ${next.diff}` }, starRow(next.stars))),
+            h('p', { class: 'rd' }, `${next.diff}. ${next.places}.`),
+            h('p', { class: 'flavor' }, next.intro))));
       }
 
       function buildFinal(s) {
@@ -523,14 +573,17 @@
         const last = B.last;
         const top = order[0];
         let title, sub;
-        if (s.winner) {
+        if (s.lv) {
+          title = second(s, top) ? '¡Ganaste el Progreso del Peregrino!' : `${by(top).name} ganó el Progreso del Peregrino`;
+          sub = s.ended ? `El anfitrión terminó la partida en el nivel ${s.lv.n} de ${s.lv.total}.` : `Llegaron a la Ciudad Celestial tras ${s.lv.total} niveles. Gozo en el Señor.`;
+        } else if (s.winner) {
           title = second(s, s.winner) ? '¡Llegaste a la Ciudad Celestial!' : `${by(s.winner).name} llegó a la Ciudad Celestial`;
           sub = 'Respondió bien la pregunta de la puerta y entró.';
         } else {
           title = 'Partida terminada';
           sub = order.length > 1 ? `El anfitrión terminó la partida. Va primero ${by(top).name}.` : 'Terminaste la partida.';
         }
-        const at = (uid) => (s.winner === uid ? 'Ciudad Celestial' : s.pos[uid] === 0 ? 'Salida' : s.pos[uid] >= last ? 'En la puerta' : 'Casilla ' + s.pos[uid]);
+        const at = (uid) => s.lv ? '★ ' + stars(s, uid) : (s.winner === uid ? 'Ciudad Celestial' : s.pos[uid] === 0 ? 'Salida' : s.pos[uid] >= last ? 'En la puerta' : 'Casilla ' + s.pos[uid]);
         const podium = h('div', { class: 'podium', role: 'list' }, [order[1], order[0], order[2], order[3]].filter(Boolean).map((uid) => {
           const rank = order.indexOf(uid) + 1;
           return h('div', { class: 'pod p' + Math.min(rank, 4), role: 'listitem', style: `--c:var(--seat${seatOf(s, uid)})` },
@@ -540,15 +593,25 @@
             h('div', { class: 'step', 'aria-label': 'Puesto ' + rank }, String(rank)));
         }));
         const table = h('div', { class: 'table-wrap' }, h('table', { class: 'tbl tbl-camino' },
-          h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Jugador'), h('th', null, 'Llegó a'), h('th', { class: 'num' }, 'Aciertos'))),
+          h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Jugador'), h('th', null, s.lv ? 'Niveles ganados' : 'Llegó a'), h('th', { class: 'num' }, s.lv ? 'Estrellas · aciertos' : 'Aciertos'))),
           h('tbody', null, order.map((uid, i) => h('tr', null,
             h('td', null, String(i + 1)), h('td', null, avatarOf(by(uid).av).e + ' ' + by(uid).name),
-            h('td', null, at(uid)), h('td', { class: 'num' }, String(s.hits[uid] || 0)))))));
+            h('td', null, s.lv ? String((s.wins && s.wins[uid]) || 0) : at(uid)), h('td', { class: 'num' }, s.lv ? `★ ${stars(s, uid)} · ✓ ${s.hits[uid] || 0}` : String(s.hits[uid] || 0)))))));
         const maxHits = Math.max(0, ...order.map((uid) => s.hits[uid] || 0));
         const sages = maxHits > 0 ? order.filter((uid) => (s.hits[uid] || 0) === maxHits) : [];
-        const v = VERSES_CAMINO[(s.verse || 0) % VERSES_CAMINO.length];
+        const v = s.lv ? JOY_VERSES[(s.verse || 0) % JOY_VERSES.length] : VERSES_CAMINO[(s.verse || 0) % VERSES_CAMINO.length];
+        let scene = null;
+        if (s.lv && !s.ended) {
+          const C = window.CaminoArt.celebrate();
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('class', 'celebrate'); svg.setAttribute('viewBox', `0 0 ${C.W} ${C.H}`);
+          svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Los peregrinos celebran en la Ciudad Celestial');
+          svg.innerHTML = C.art;
+          scene = svg;
+        }
         stage.replaceChildren(h('article', { class: 'leaf enter' },
           h('div', { class: 'final' },
+            scene,
             h('h2', null, title),
             h('p', { class: 'lede' }, sub),
             podium, table,
@@ -560,13 +623,13 @@
         const s = On.snap;
         if (!s) return;
         if (s.phase === 'reveal') send({ t: 'next', q: s.q });
-        else if (s.phase === 'event') send({ t: 'next', n: s.turnN });
+        else if (s.phase === 'event' || s.phase === 'level') send({ t: 'next', n: s.turnN });
       }
 
       function buildFoot(s) {
         ft = {};
         const items = [];
-        if (s.phase === 'event' || s.phase === 'reveal') {
+        if (s.phase === 'event' || s.phase === 'reveal' || s.phase === 'level') {
           ft.next = h('button', { id: 'next', class: 'btn primary', type: 'button', onclick: skipWait }, 'Continuar');
           ft.info = h('span', { class: 'grow' });
           st.cta = ft.next;
@@ -655,7 +718,7 @@
           const can = s.host === s.you || s.turn === s.you;
           ft.next.hidden = !can;
           const secs = Math.max(0, Math.ceil((On.nextAt - Date.now()) / 1000));
-          ft.info.textContent = s.phase === 'reveal' ? `Sigue en ${secs} s.` : `Continúa en ${secs} s.`;
+          ft.info.textContent = s.phase === 'reveal' || s.phase === 'level' ? `Sigue en ${secs} s.` : `Continúa en ${secs} s.`;
         }
         if (ft.again) {
           const can = s.host === s.you;
@@ -682,10 +745,10 @@
       function update() {
         const s = On.snap;
         if (!s || !s.board) return;
-        const bk = s.board + '|' + s.roster.join(',');
+        const bk = (s.lv ? s.lv.n + ':' : '') + s.board + '|' + s.roster.join(',');
         if (bk !== boardKey) { boardKey = bk; cardKey = ''; moveSeen = -1; rolled = -1; buildBoard(s); }
         codeTag.textContent = s.code;
-        roundMark.textContent = s.phase === 'final' ? 'Fin de la partida' : `Turno ${s.turnN}`;
+        roundMark.textContent = s.phase === 'final' ? 'Fin de la partida' : s.lv ? `Nivel ${s.lv.n} de ${s.lv.total} · ${LV_THEMES[s.lv.theme].name} · Turno ${s.turnN}` : `Turno ${s.turnN}`;
         let lead = 0;
         for (const uid of s.roster) lead = Math.max(lead, s.pos[uid] || 0);
         progFill.style.width = (lead / B.last * 100).toFixed(1) + '%';

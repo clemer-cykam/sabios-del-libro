@@ -549,6 +549,17 @@ table.tbl { width: 100%; border-collapse: collapse; font-family: var(--ui); }
 .final .lede { margin-top: -10px; }
 .award { padding: 10px 14px; border-radius: 12px; background: var(--glow); border: 1px solid var(--gold-fill); font-family: var(--ui); }
 
+/* por niveles: etiqueta del nivel, frase del paisaje, pausa entre niveles y premio */
+.lvtag { display: inline-block; font-family: var(--ui); font-weight: 800; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; padding: 2px 9px; border-radius: 99px; background: var(--gold-fill); color: var(--gold-ink); white-space: nowrap; }
+.lvline { position: relative; margin: 0; font-style: italic; color: var(--ink2); font-size: 1.02rem; }
+.lvline .lvtag { font-style: normal; margin-right: 4px; }
+.lvup .lvrows { margin: 4px 0; }
+.nextlv { position: relative; display: grid; gap: 4px; justify-items: start; padding: 12px 14px; border-radius: 12px; background: var(--glow); border: 1px solid var(--gold-fill); }
+.nextlv h3 { margin: 2px 0 0; font-family: var(--display); font-weight: 400; font-size: 1.35rem; line-height: 1.15; }
+.nextlv .rd, .nextlv .flavor { margin: 0; }
+.stars { color: var(--gold); letter-spacing: 1px; font-family: var(--ui); font-size: 0.95rem; white-space: nowrap; }
+.final .celebrate { display: block; width: 100%; height: auto; border-radius: 12px; margin: 0 0 4px; border: 1px solid var(--line); }
+
 /* ---------- movimiento ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .enter { animation: leaf-in 0.35s ease-out both; }
