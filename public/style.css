@@ -539,6 +539,41 @@ table.tbl { width: 100%; border-collapse: collapse; font-family: var(--ui); }
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.38), transparent); pointer-events: none;
 }
 
+/* ventana flotante del dado, con el peregrino camino a la Ciudad Celestial de fondo */
+.dwrap {
+  position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 12px;
+  background: rgba(14, 18, 38, 0.32); pointer-events: none; overflow: auto;
+}
+.dwrap.low { place-items: end center; background: none; padding-bottom: 10px; }
+@media (min-width: 900px) { .dwrap.low { place-items: end end; padding: 0 28px 20px 0; } .dwrap.low .dicewin { width: 340px; } }
+.dwrap.min { display: none; }
+.dicewin {
+  position: relative; width: min(100%, 400px); border-radius: 24px; overflow: hidden; isolation: isolate; pointer-events: auto;
+  border: 3px solid var(--gold-fill); box-shadow: 0 30px 64px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+  background: #bfe6fb; color: #2a2118;
+}
+.dw-scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; }
+.dw-body { display: grid; justify-items: center; gap: 10px; padding: 16px 16px 18px; min-height: 300px; align-content: start; }
+.dw-chip {
+  background: rgba(255, 251, 240, 0.93); color: #2a2118; border-radius: 12px; padding: 6px 12px; margin: 0; text-align: center;
+  box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.5); max-width: 100%;
+}
+.dw-who { display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 6px; border-radius: 999px; }
+.dw-who h2 { font-family: var(--display); font-weight: 400; font-size: 1.25rem; line-height: 1.1; color: #2a2118; }
+.dw-body .rollinfo { font-size: 0.95rem; color: #3a2f22; }
+.dw-body .mvtext { font-size: 1.1rem; color: #2a2118; }
+.dw-body .die { margin: 6px 0 26px; }
+.dw-body .timer { width: 100%; background: rgba(255, 251, 240, 0.93); border-radius: 12px; padding: 6px 12px; color: #2a2118; }
+.dw-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.dw-actions .grow { background: rgba(255, 251, 240, 0.93); color: #2a2118; border-radius: 999px; padding: 4px 12px; font-size: 0.9rem; }
+.dw-x {
+  position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.2);
+  background: rgba(255, 251, 240, 0.93); color: #2a2118; font-size: 1rem; line-height: 1; cursor: pointer; z-index: 2;
+}
+.dw-x:hover { background: #fff; }
+.dw-hint { font-family: var(--ui); color: var(--ink2); font-size: 1.02rem; margin: 0; }
+@media (max-height: 560px) { .dw-body { min-height: 0; padding-bottom: 12px; } .dw-body .die { margin-bottom: 18px; } }
+
 /* tarjetas de turno, de lugar y de resultado */
 .whose { position: relative; display: flex; align-items: center; gap: 12px; }
 .whose h2 { font-family: var(--display); font-weight: 400; font-size: clamp(1.4rem, 5.4vw, 2rem); line-height: 1.1; }
@@ -588,6 +623,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-family: var(--ui); }
   @keyframes rise { from { transform: scaleY(0.1); } to { transform: scaleY(1); } }
   .hero h1, .hero .lede, .hero .eyebrow { animation: leaf-in 0.5s ease-out both; }
   .hero .lede { animation-delay: 0.08s; }
+  .dicewin { animation: dw-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+  .dwrap { animation: dw-fade 0.25s ease-out both; }
+  @keyframes dw-in { from { opacity: 0; transform: translateY(26px) scale(0.92); } to { opacity: 1; transform: none; } }
+  @keyframes dw-fade { from { opacity: 0; } to { opacity: 1; } }
   .die { animation: float 3.4s ease-in-out infinite; }
   .die .dshadow { animation: float-shadow 3.4s ease-in-out infinite; }
   @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }

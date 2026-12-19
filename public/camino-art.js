@@ -300,5 +300,27 @@
     return { W, H, art: s };
   }
 
-  window.CaminoArt = { build, geometry, celebrate };
+  /* Fondo de la ventana flotante del dado: el peregrino con su carga camina hacia la Ciudad Celestial. */
+  function diceScene(theme) {
+    const W = 400, H = 340, T = THEMES[theme] || THEMES[1], top = 190;
+    let s = `<defs><linearGradient id="cm-dsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.sky[0]}"/><stop offset="1" stop-color="${T.sky[1]}"/></linearGradient></defs>`;
+    s += `<rect width="${W}" height="${H}" fill="url(#cm-dsky)"/>`;
+    s += T.over(W, H, top);
+    s += cloud(70, 44, 0.9) + cloud(300, 28, 0.7);
+    // colinas lejanas y la Ciudad Celestial
+    s += `<ellipse cx="320" cy="214" rx="150" ry="52" fill="${T.hills[0]}"/><ellipse cx="70" cy="226" rx="140" ry="44" fill="${T.hills[1]}"/>`;
+    s += `<g transform="translate(322 170) scale(0.78)">${PIECES.F()}</g>`;
+    // la Cruz, en su colina
+    s += `<g transform="translate(62 176) scale(0.8)">${PIECES.x()}</g>`;
+    // primer plano y el camino angosto
+    s += `<ellipse cx="200" cy="${H + 10}" rx="320" ry="96" fill="${T.grass[0]}"/><ellipse cx="60" cy="${H + 16}" rx="190" ry="60" fill="${T.grass[1]}"/>`;
+    s += `<path d="M-20 330 C90 292 70 262 190 252 S300 236 322 206" fill="none" stroke="#7a5a33" stroke-width="22" stroke-linecap="round" opacity=".55"/>`;
+    s += `<path d="M-20 330 C90 292 70 262 190 252 S300 236 322 206" fill="none" stroke="#f3e2b3" stroke-width="16" stroke-linecap="round"/>`;
+    s += `<path d="M-20 330 C90 292 70 262 190 252 S300 236 322 206" fill="none" stroke="#fff6dc" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+    s += bush(30, 300, 1.1) + bush(372, 280, 0.9) + flowers(120, 322, 1, '#ff7aa8') + flowers(330, 306, 0.9, '#ffd04a') + tree(366, 236, 1.1, '#4aa55a');
+    s += pilgrim(84, 300, 1.35);
+    return { W, H, art: s };
+  }
+
+  window.CaminoArt = { build, geometry, celebrate, diceScene };
 })();

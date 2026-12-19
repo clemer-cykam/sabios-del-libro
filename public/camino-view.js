@@ -221,6 +221,7 @@
       const W = {};                    // uid -> { shown, goal, wait, next, step }: las fichas caminan paso a paso
       const where = {};                // uid -> casilla donde se ve la ficha ahora
       let walkTimer = 0, moveSeen = -1, rolled = -1;
+      let winRoot = null, winActions = null, winHidden = -1, winReopen = null; // la ventana flotante del dado
 
       /* ---------- el camino ---------- */
       function buildBoard(s) {
@@ -424,6 +425,7 @@
       /* ---------- tarjetas por fase ---------- */
       function buildCard(s) {
         st = {};
+        setWin(null);
         if (s.phase === 'roll') buildRoll(s);
         else if (s.phase === 'move') buildMove(s);
         else if (s.phase === 'event') buildEvent(s);
@@ -432,6 +434,39 @@
         else if (s.phase === 'level') buildLevel(s);
         else buildFinal(s);
         buildFoot(s);
+      }
+
+      /* ---------- la ventana flotante del dado ---------- */
+      function setWin(node) {
+        if (winRoot) winRoot.remove();
+        winRoot = node; winActions = null; winReopen = null;
+        if (node) el.appendChild(node);
+      }
+      function hideWin() {
+        const s = On.snap;
+        if (!winRoot || !s) return;
+        winHidden = s.turnN;
+        winRoot.classList.add('min');
+        if (winReopen) winReopen.hidden = false;
+      }
+      function showWin() {
+        winHidden = -1;
+        if (winRoot) winRoot.classList.remove('min');
+        if (winReopen) winReopen.hidden = true;
+        const b = st.btn; if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* ignorar */ } }
+      }
+      /* Una ventana que flota sobre el tablero, con el peregrino camino a la Ciudad Celestial de fondo. */
+      function diceWindow(s, low) {
+        const C = window.CaminoArt.diceScene(s.lv ? s.lv.theme : 1);
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'dw-scene'); svg.setAttribute('viewBox', `0 0 ${C.W} ${C.H}`);
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+        svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+        svg.innerHTML = C.art;
+        const body = h('div', { class: 'dw-body' });
+        const close = low ? null : h('button', { class: 'dw-x', type: 'button', 'aria-label': 'Ocultar el dado para ver el tablero', title: 'Ocultar', onclick: hideWin }, '✕');
+        const root = h('div', { class: 'dwrap' + (low ? ' low' : '') }, h('aside', { class: 'dicewin', 'aria-label': 'El dado' }, svg, close, body));
+        return { root, body };
       }
 
       function doRoll() {
@@ -454,14 +489,24 @@
         const num = h('span', { class: 't-num' }, '');
         const fill = h('i');
         const timer = h('div', { class: 'timer', role: 'timer', 'aria-label': 'Tiempo para tirar' }, num, h('div', { class: 't-bar' }, fill));
-        const info = h('p', { class: 'rollinfo' });
+        const info = h('p', { class: 'rollinfo dw-chip' });
         st = { btn, num, fill, timer, info, cta: btn };
+        const title = me && !s.shared ? 'Es tu turno' : 'Turno de ' + P(s, s.turn).name;
+        const W = diceWindow(s, false);
+        W.body.append(
+          h('div', { class: 'dw-chip dw-who' }, tokenOf(s, s.turn), h('h2', null, title)),
+          die.el, info, btn, timer,
+          ...(s.skipped || []).map((k) => h('p', { class: 'note-line dw-chip' }, skipText(s, k))));
+        const reopen = h('button', { class: 'btn small quiet', type: 'button', onclick: showWin }, '🎲 Mostrar el dado');
         stage.replaceChildren(h('article', { class: 'leaf enter' },
-          h('div', { class: 'whose' }, tokenOf(s, s.turn), h('h2', null, me && !s.shared ? 'Es tu turno' : 'Turno de ' + P(s, s.turn).name)),
-          h('div', { class: 'rollbox' }, die.el, h('div', { class: 'rollside' }, info, btn)),
-          timer,
-          (s.skipped || []).map((k) => h('p', { class: 'note-line' }, skipText(s, k)))));
-        if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { /* ignorar */ } }
+          h('div', { class: 'whose' }, tokenOf(s, s.turn), h('h2', null, title)),
+          h('p', { class: 'dw-hint' }, 'El dado flota sobre el tablero.'), reopen));
+        setWin(W.root);
+        winReopen = reopen;
+        const hidden = winHidden === s.turnN;
+        W.root.classList.toggle('min', hidden);
+        reopen.hidden = !hidden;
+        if (btn && !hidden) { try { btn.focus({ preventScroll: true }); } catch (e) { /* ignorar */ } }
       }
 
       function buildMove(s) {
@@ -469,13 +514,17 @@
         const me = second(s, s.turn);
         const steps = d.to - d.from;
         const die = Die();
-        const text = h('p', { class: 'mvtext' }, me ? 'Tirando el dado…' : `${P(s, s.turn).name} tira el dado…`);
+        const text = h('p', { class: 'mvtext dw-chip' }, me ? 'Tirando el dado…' : `${P(s, s.turn).name} tira el dado…`);
         const spare = (s.nextMs || 0) - (steps * 240 + 350);
         die.roll(d.v, clamp(spare, 0, ROLL_MS), () => { text.textContent = moveText(s); });
         st = { cta: null };
+        const W = diceWindow(s, true);
+        const acts = h('div', { class: 'dw-actions' });
+        W.body.append(h('div', { class: 'dw-chip dw-who' }, tokenOf(s, s.turn), h('h2', null, me ? 'Tu tirada' : 'Tirada de ' + P(s, s.turn).name)), die.el, text, acts);
         stage.replaceChildren(h('article', { class: 'leaf enter' },
-          h('div', { class: 'whose' }, tokenOf(s, s.turn), h('h2', null, me ? 'Tu tirada' : 'Tirada de ' + P(s, s.turn).name)),
-          h('div', { class: 'rollbox' }, die.el, h('div', { class: 'rollside' }, text))));
+          h('div', { class: 'whose' }, tokenOf(s, s.turn), h('h2', null, me ? 'Tu tirada' : 'Tirada de ' + P(s, s.turn).name))));
+        setWin(W.root);
+        winActions = acts;
       }
 
       function buildEvent(s) {
@@ -668,7 +717,8 @@
           ft.next = h('button', { id: 'next', class: 'btn primary', type: 'button', onclick: skipWait }, 'Continuar');
           ft.info = h('span', { class: 'grow' });
           st.cta = ft.next;
-          items.push(ft.next, ft.info);
+          if (s.phase === 'move' && winActions) winActions.replaceChildren(ft.next, ft.info);
+          else items.push(ft.next, ft.info);
         } else if (s.phase === 'final') {
           ft.again = h('button', { id: 'again', class: 'btn primary', type: 'button', onclick: () => { if (!send({ t: 'rematch' })) toast('Sin conexión. Espera un momento y vuelve a intentarlo.'); } }, 'Revancha');
           ft.join = joinRematch ? h('button', { id: 'joinre', class: 'btn primary', type: 'button', onclick: () => joinRematch() }, 'Unirme a la revancha') : null;
@@ -712,7 +762,7 @@
         const me = s.turn === s.you;
         if (st.btn) st.btn.disabled = !isOpen() || rolled === s.turnN;
         let msg;
-        if (me) msg = !isOpen() ? 'Sin conexión. Reconectando…' : rolled === s.turnN ? 'Tirando…' : 'Lanza el dado con el botón. Arrástralo para verlo desde otros ángulos. Si no lo lanzas a tiempo, se tirará por ti.';
+        if (me) msg = !isOpen() ? 'Sin conexión. Reconectando…' : rolled === s.turnN ? 'Tirando…' : 'Lanza el dado con el botón. Arrástralo para verlo desde otros ángulos.';
         else if ((s.players[s.turn] || {}).off) msg = `${P(s, s.turn).name} está sin conexión. Si no vuelve enseguida, se le pasa el turno.`;
         else msg = `Esperando la tirada de ${P(s, s.turn).name}…`;
         if (st.info.textContent !== msg) st.info.textContent = msg;
