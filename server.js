@@ -16,7 +16,7 @@
  * Protocolo (JSON). Cliente → servidor:
  *   hello{v,pid}  create{name,av}  join{code,name,av}  leave  settings{patch}  start
  *   answer{q,c}   next{q,n}        kick{uid}           rematch  ping{ts}
- *   roll{n}       end   (estas dos, solo en el Camino del Peregrino; las reglas están en camino.js)
+ *   roll{n}       end   (estas dos, solo en el Progreso del Peregrino; las reglas están en camino.js)
  * Servidor → cliente:
  *   hello{v}  room{...estado completo...}  none  error{msg}  kicked  replaced  pong{ts}
  * Las peticiones que esperan respuesta llevan `rid`; la respuesta lo repite.
@@ -48,7 +48,7 @@ const DEFAULTS = {
   revealMs: 9000,     // cuánto se muestra la respuesta antes de pasar a la siguiente pregunta
   hostGoneMs: 10000,  // sin conexión durante este tiempo, el anfitrión pasa a otro jugador
   ghostMs: 20000,     // en la sala de espera, quien lleva tanto sin conexión pierde su lugar
-  // Camino del Peregrino
+  // Progreso del Peregrino
   rollMs: 25000,      // tiempo para tirar el dado; si pasa, el servidor lo tira por ti
   moveMs: (steps) => 700 + steps * 240 + 350, // el dado rueda, el peregrino camina y hay una pausa
   eventMs: 4200,      // cuánto se muestra la tarjeta de un lugar especial

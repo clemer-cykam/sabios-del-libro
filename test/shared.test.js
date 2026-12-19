@@ -111,7 +111,7 @@ test('totales y ajustes', () => {
   assert.equal(SH.roman(9), 'IX');
 });
 
-/* ----- Camino del Peregrino: el tablero ----- */
+/* ----- Progreso del Peregrino: el tablero ----- */
 
 test('los lugares del camino están completos y bien descritos', () => {
   const kinds = new Set(['start', 'gate', 'skip', 'fwd', 'back', 'again', 'hard']);
@@ -124,7 +124,7 @@ test('los lugares del camino están completos y bien descritos', () => {
     assert.deepEqual(SH.LANDMARKS[len].filter((c) => !SH.SQUARES[c]), [], `largo ${len}: lugares sin descripción`);
     assert.equal(new Set(SH.LANDMARKS[len]).size, SH.LANDMARKS[len].length, 'sin lugares repetidos');
   }
-  assert.deepEqual(SH.LENS, [24, 36, 48]);
+  assert.deepEqual(SH.LENS, [24, 36, 48, 100]);
   assert.deepEqual(SH.MODES, ['quiz', 'camino']);
   for (const [text, ref] of SH.VERSES_CAMINO) assert.ok(text.length > 10 && /\d/.test(ref), 'versículo con texto y cita');
   for (const cat of SH.ALL_CATS) {

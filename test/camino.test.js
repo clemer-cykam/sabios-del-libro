@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Pruebas del Camino del Peregrino en el servidor: dado, casillas, preguntas, turnos y final.
+ * Pruebas del Progreso del Peregrino en el servidor: dado, casillas, preguntas, turnos y final.
  * Usan clientes WebSocket reales. El dado sale de una cola (app.dice) y abre el asiento 0 (el
  * anfitrión), así cada prueba sabe exactamente qué debe pasar. Ejecutar con: npm test
  */

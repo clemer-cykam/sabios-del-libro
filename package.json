@@ -1,7 +1,7 @@
 {
   "name": "sabios-del-libro",
   "version": "1.1.0",
-  "description": "Juego bíblico en línea para 1 a 4 jugadores (trivia clásica y Camino del Peregrino con dados): servidor Node con WebSocket y página web.",
+  "description": "Juego bíblico en línea para 1 a 4 jugadores (trivia clásica y Progreso del Peregrino con dados): servidor Node con WebSocket y página web.",
   "private": true,
   "main": "server.js",
   "engines": {

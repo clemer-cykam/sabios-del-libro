@@ -147,7 +147,7 @@
   {id:'cu17', c:'cu', d:2, q:'¿Qué significa «Emanuel», el nombre anunciado para el Mesías?', o:['Dios con nosotros','Príncipe de paz','Hijo del hombre','Cordero de Dios'], r:'Mateo 1:23', e:'Mateo lo cita de la profecía de Isaías 7:14.'},
   {id:'cu18', c:'cu', d:3, q:'¿Qué significan las palabras «Mesías» y «Cristo»?', o:['El Ungido','El Salvador del mundo','El Pastor','El Hijo de David'], r:'', e:'«Mesías» viene del hebreo y «Cristo» del griego. Ambas significan «ungido».'},
   {id:'cu19', c:'cu', d:3, q:'¿Cuántas tribus formaban el pueblo de Israel?', o:['Doce','Siete','Diez','Catorce'], r:'Génesis 49', e:'Eran doce, aunque la tribu de Leví no recibió territorio propio.'},
-  /* ---------- Ampliación (Camino del Peregrino) ---------- */
+  /* ---------- Ampliación (Progreso del Peregrino) ---------- */
   {id:'at40', c:'at', d:1, q:'¿Cómo se llamaba el hijo prometido que Sara dio a luz siendo anciana?', o:['Isaac','Ismael','Jacob','Esaú'], r:'Génesis 21:1-3', e:'Isaac nació cuando Abraham tenía cien años. Su nombre significa «risa».'},
   {id:'at41', c:'at', d:1, q:'¿Qué juez de Israel era famoso por su fuerza extraordinaria?', o:['Sansón','Gedeón','Jefté','Otoniel'], r:'Jueces 13–16', e:'Sansón derribó las columnas del templo filisteo y murió junto con sus enemigos.'},
   {id:'at42', c:'at', d:1, q:'¿Qué señal puso Dios en el cielo como promesa de que no volvería a destruir la tierra con un diluvio?', o:['El arco iris','Una estrella','Una nube de fuego','Una paloma'], r:'Génesis 9:12-17', e:'Dios llamó al arco iris «la señal del pacto» con Noé y con todos los seres vivos.'},

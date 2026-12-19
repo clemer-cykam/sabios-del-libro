@@ -1,5 +1,5 @@
 /*
- * Sabios del Libro · pantalla del Camino del Peregrino.
+ * Sabios del Libro · pantalla del Progreso del Peregrino.
  *
  * Pinta lo que cuenta quien lleva la partida (las reglas viven en camino.js): el camino con las fichas,
  * el dado y, según la fase, la tarjeta de tirar, de lugar especial, de pregunta, de resultado o el final.

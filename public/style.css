@@ -404,7 +404,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-family: var(--ui); }
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---------- Camino del Peregrino (tablero con dados, solo en línea) ---------- */
+/* ---------- Progreso del Peregrino (tablero con dados, solo en línea) ---------- */
 :root { --cat-at: #8a5a2b; --cat-ev: #a67c00; --cat-nt: #1d7f7a; --cat-vs: #4a5f8f; --cat-cu: #4f7a2a; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --cat-at: #d9a566; --cat-ev: #f0cf6a; --cat-nt: #5fd0c8; --cat-vs: #9db3ec; --cat-cu: #9fd37a; }

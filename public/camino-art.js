@@ -1,5 +1,5 @@
 /*
- * Sabios del Libro · el mapa ilustrado del Camino del Peregrino.
+ * Sabios del Libro · el mapa ilustrado del Progreso del Peregrino.
  *
  * Calcula dónde va cada casilla (un camino que serpentea de abajo hacia arriba, como en un juego de
  * mesa de recorrido) y dibuja el paisaje de fondo con los lugares del libro «El Progreso del Peregrino»
@@ -73,6 +73,16 @@
     u: () => `<g><path d="M-56 38 L-40 -20 L-24 6 L-8 -34 L6 38Z" fill="#4a4660" stroke="${INK}" stroke-width="1.2"/><path d="M0 38 L18 -14 L32 10 L46 -26 L58 38Z" fill="#3d3a52" stroke="${INK}" stroke-width="1.2"/><circle cx="2" cy="-22" r="10" fill="#e8e4d0"/><circle cx="6" cy="-24" r="9" fill="#5e5878"/><g fill="#2c2a3c" opacity=".9"><ellipse cx="-24" cy="-30" rx="18" ry="6"/><ellipse cx="30" cy="-34" rx="16" ry="5"/></g><path d="M-4 38 q4 -18 8 0" fill="#1a1824"/></g>`,
     // Tierra de Beulah: jardín luminoso de lirios bajo el sol
     b: () => `<g><circle cx="26" cy="-18" r="15" fill="#ffd54a" opacity=".5"/><circle cx="26" cy="-18" r="9" fill="#ffd54a" stroke="#e0a800" stroke-width="1"/>${rays(12, 30, '#fff3b0', 0.35).replace('<path', '<path transform="translate(26 -18)"')}<ellipse cx="0" cy="34" rx="52" ry="9" fill="#7cc65e" stroke="#3d8a3f" stroke-width="1"/><g stroke="#3d8a3f" stroke-width="2" stroke-linecap="round"><path d="M-34 36 V14 M-20 37 V8 M-4 37 V12 M12 37 V6 M28 36 V14 M42 35 V18"/></g><g fill="#fff" stroke="#c9a0d8" stroke-width="1"><circle cx="-34" cy="12" r="5.6"/><circle cx="-20" cy="6" r="6.4"/><circle cx="-4" cy="10" r="5.6"/><circle cx="12" cy="4" r="6.4"/><circle cx="28" cy="12" r="5.6"/><circle cx="42" cy="16" r="5"/></g><g fill="#ffd45a"><circle cx="-34" cy="12" r="1.8"/><circle cx="-20" cy="6" r="2"/><circle cx="-4" cy="10" r="1.8"/><circle cx="12" cy="4" r="2"/><circle cx="28" cy="12" r="1.8"/><circle cx="42" cy="16" r="1.6"/></g></g>`,
+    // Señor Sabio Mundano: un caballero de sombrero de copa junto a un cartel con atajos
+    w: () => `<g><ellipse cx="0" cy="36" rx="46" ry="6" fill="#2f5d2a" opacity=".22"/><rect x="-26" y="-22" width="5" height="58" fill="#7a4b2a" stroke="${INK}" stroke-width="1.1"/><path d="M-21 -20 H8 L16 -13 L8 -6 H-21Z" fill="#f2d48a" stroke="${INK}" stroke-width="1.1"/><path d="M-21 -2 H-8 L-16 5 L-8 12 H-21Z" fill="#f2d48a" stroke="${INK}" stroke-width="1.1"/><g transform="translate(24 4)"><rect x="-9" y="-6" width="18" height="34" rx="6" fill="#3a3a48" stroke="${INK}" stroke-width="1.2"/><path d="M-3 -6 L0 6 L3 -6Z" fill="#fff"/><circle cx="0" cy="-14" r="7" fill="#f2c9a0" stroke="${INK}" stroke-width="1.2"/><rect x="-9" y="-19" width="18" height="3" rx="1.5" fill="#222" stroke="${INK}" stroke-width="1"/><rect x="-6" y="-34" width="12" height="16" rx="2" fill="#2b2b36" stroke="${INK}" stroke-width="1.2"/><rect x="-6" y="-23" width="12" height="3" fill="#c9503a"/><rect x="9" y="4" width="3" height="22" fill="#7a4b2a"/></g></g>`,
+    // Valle de la Humillación: un escudo y una espada entre dos riscos
+    a: () => `<g><path d="M-56 38 L-34 -18 L-14 38Z" fill="#9b7a5a" stroke="${INK}" stroke-width="1.2"/><path d="M14 38 L36 -22 L58 38Z" fill="#8a6a4c" stroke="${INK}" stroke-width="1.2"/><path d="M-14 38 Q0 26 14 38Z" fill="#79c05a"/><g transform="translate(0 4)"><path d="M-14 -24 H14 V-4 Q14 10 0 18 Q-14 10 -14 -4Z" fill="#4a63a8" stroke="${INK}" stroke-width="1.4"/><path d="M0 -22 V16 M-12 -8 H12" stroke="#f2d48a" stroke-width="3"/></g><path d="M22 -30 L30 -22 L-24 30 L-30 24Z" fill="#d9dde6" stroke="${INK}" stroke-width="1.1" opacity=".95"/><g fill="#8a2a2a" opacity=".9"><path d="M-48 -26 q6 -10 12 0 q-6 4 -12 0z"/><path d="M40 -34 q6 -8 12 0 q-6 3 -12 0z"/></g></g>`,
+    // Prado del Camino Fácil: una valla con peldaños, flores y una nube de lluvia
+    c: () => `<g><ellipse cx="0" cy="36" rx="50" ry="7" fill="#7cc65e" stroke="#3d8a3f" stroke-width="1"/><g stroke="${INK}" stroke-width="1.1" fill="#c79a5a"><rect x="-38" y="6" width="5" height="30"/><rect x="-14" y="6" width="5" height="30"/><rect x="10" y="6" width="5" height="30"/><rect x="34" y="6" width="5" height="30"/><rect x="-40" y="12" width="82" height="5"/><rect x="-40" y="24" width="82" height="5"/></g><g transform="translate(-2 -14)"><ellipse cx="0" cy="0" rx="26" ry="8" fill="#7d8798"/><circle cx="-12" cy="-4" r="9" fill="#8b95a6"/><circle cx="6" cy="-8" r="11" fill="#7d8798"/><circle cx="18" cy="-2" r="8" fill="#8b95a6"/></g><g stroke="#4aa0d8" stroke-width="2" stroke-linecap="round"><path d="M-18 0 l-3 8 M-6 2 l-3 8 M6 0 l-3 8 M18 2 l-3 8 M-12 12 l-3 7 M12 12 l-3 7"/></g><g fill="#ee6f8f"><circle cx="-30" cy="40" r="2.4"/><circle cx="26" cy="41" r="2.4"/></g></g>`,
+    // Tierra Encantada: colina violeta con flores que dan sueño
+    e: () => `<g><path d="M-58 38 Q-20 -8 0 6 Q26 -14 58 38Z" fill="#9a7fd0" stroke="#5a4690" stroke-width="1.2"/><g fill="#d9c8ff" opacity=".85"><ellipse cx="-30" cy="-6" rx="22" ry="6"/><ellipse cx="26" cy="-14" rx="18" ry="5"/></g><g stroke="#4a7a3a" stroke-width="2"><path d="M-30 38 V22 M-12 38 V18 M14 38 V20 M32 38 V24"/></g><g fill="#fff" stroke="#8a6fc0" stroke-width="1"><circle cx="-30" cy="21" r="5.5"/><circle cx="-12" cy="17" r="5.5"/><circle cx="14" cy="19" r="5.5"/><circle cx="32" cy="23" r="5.5"/></g><g fill="#fff" font-family="sans-serif" font-weight="800"><text x="-6" y="-14" font-size="16">Z</text><text x="6" y="-26" font-size="12">z</text><text x="15" y="-34" font-size="9">z</text></g></g>`,
+    // Río del Agua de Vida: arroyo claro entre árboles frutales
+    f: () => `<g><path d="M-58 22 Q-30 10 0 22 T58 20 V40 Q30 52 0 40 T-58 42Z" fill="#6cc3ee" stroke="#2f86bd" stroke-width="1.2"/><path d="M-44 30 q8 -4 16 0 t16 0 M10 33 q8 -4 16 0 t16 0" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>${tree(-40, 10, 1.1, '#46a257')}${tree(40, 8, 1.1, '#46a257')}<g fill="#f08a3c"><circle cx="-44" cy="-14" r="2.4"/><circle cx="-34" cy="-10" r="2.4"/><circle cx="36" cy="-16" r="2.4"/><circle cx="46" cy="-10" r="2.4"/></g><path d="M0 -28 q8 14 0 20 q-8 -6 0 -20z" fill="#bfeaff" stroke="#2f86bd" stroke-width="1.2"/></g>`,
     // Ciudad Celestial: murallas y torres doradas con rayos de luz
     F: () => `<g>${rays(20, 96, '#fff2a8', 0.34).replace('<path', '<path transform="translate(0 4)"')}<ellipse cx="0" cy="30" rx="70" ry="9" fill="#ffffff" opacity=".7"/><rect x="-52" y="-2" width="104" height="38" fill="#f3d27a" stroke="#a97a10" stroke-width="1.3"/><g fill="#f0c24a" stroke="#a97a10" stroke-width="1.3"><rect x="-48" y="-22" width="18" height="58"/><rect x="30" y="-22" width="18" height="58"/><rect x="-14" y="-34" width="28" height="70"/></g><g fill="#ffe58a" stroke="#a97a10" stroke-width="1.2"><path d="M-50 -22 q11 -26 22 0z"/><path d="M28 -22 q11 -26 22 0z"/><path d="M-16 -34 q16 -34 32 0z"/></g><path d="M0 -62 V-76 M-3 -73 h6" stroke="#a97a10" stroke-width="2"/><path d="M-9 36 V16 a9 9 0 0 1 18 0 V36Z" fill="#fffbe0" stroke="#a97a10" stroke-width="1.3"/><g fill="#fffbe0"><rect x="-43" y="-8" width="6" height="11" rx="3"/><rect x="37" y="-8" width="6" height="11" rx="3"/><rect x="-4" y="-18" width="8" height="12" rx="4"/></g><g fill="#fff"><circle cx="-62" cy="-22" r="3"/><circle cx="64" cy="-30" r="2.4"/><circle cx="-38" cy="-44" r="2"/><circle cx="46" cy="-50" r="2.6"/></g></g>`,
   };
@@ -81,13 +91,14 @@
   /* ---------- geometría: dónde va cada casilla ---------- */
   function geometry(len, wide) {
     const W = wide ? 1000 : 600;
-    const per = wide ? (len <= 24 ? 8 : len <= 36 ? 9 : 12) : 6;
+    const big = len > 48;                 // el camino épico (100 casillas) lleva más casillas por fila
+    const per = wide ? (len <= 24 ? 8 : len <= 36 ? 9 : len <= 48 ? 12 : 15) : (big ? 7 : 6);
     const rows = Math.ceil(len / per);
     const out = wide ? 30 : 24;           // cuánto sobresale la curva en las vueltas
-    const cell = wide ? (per >= 12 ? 62 : per >= 9 ? 70 : 76) : 70;
+    const cell = wide ? (per >= 15 ? 52 : per >= 12 ? 62 : per >= 9 ? 70 : 76) : (big ? 62 : 70);
     const mx = cell / 2 + out + 8;
     const pitch = (W - 2 * mx) / (per - 1);
-    const rowH = wide ? 142 : 112;
+    const rowH = wide ? (big ? 128 : 142) : (big ? 104 : 112);
     const amp = wide ? 15 : 9;
     const top = wide ? 164 : 150;         // espacio para el río y la ciudad
     const bottom = wide ? 104 : 100;      // espacio para la Ciudad de Destrucción

@@ -364,7 +364,7 @@
 
   /* ----- ajustes de partida (sala y modo local) ----- */
   function SettingsPanel(onChange, config) {
-    const withModes = !!(config && config.modes); // solo la sala en línea ofrece el Camino del Peregrino
+    const withModes = !!(config && config.modes); // solo la sala en línea ofrece el Progreso del Peregrino
     const state = { st: null, editable: false };
     const groups = {};
     const segEls = {};
@@ -389,9 +389,9 @@
     const note = h('p', { class: 'note pool-note', 'aria-live': 'polite' });
     const modeNote = h('p', { class: 'note mode-note', 'aria-live': 'polite' }); // para que quien no elige también oiga el cambio de modo
     const el = h('div', { class: 'settings' },
-      withModes ? seg('mode', 'Modo de juego', [{ v: 'quiz', t: 'Trivia clásica' }, { v: 'camino', t: 'Camino del Peregrino' }]) : null,
+      withModes ? seg('mode', 'Modo de juego', [{ v: 'quiz', t: 'Trivia clásica' }, { v: 'camino', t: 'Progreso del Peregrino' }]) : null,
       withModes ? modeNote : null,
-      seg('len', 'Largo del camino', [{ v: 24, t: 'Corto · 24' }, { v: 36, t: 'Normal · 36' }, { v: 48, t: 'Largo · 48' }]),
+      seg('len', 'Largo del camino', [{ v: 24, t: 'Corto · 24' }, { v: 36, t: 'Normal · 36' }, { v: 48, t: 'Largo · 48' }, { v: 100, t: 'Épico · 100' }]),
       seg('rounds', 'Preguntas', SH.ROUNDS.map((n) => ({ v: n, t: String(n) }))),
       seg('secs', 'Tiempo por pregunta', SH.SECS.map((n) => ({ v: n, t: n + ' s' }))),
       seg('level', 'Nivel', [{ v: 'all', t: 'Todos' }, { v: 'easy', t: 'Fácil' }, { v: 'hard', t: 'Difícil' }]),
@@ -493,7 +493,7 @@
       h('header', { class: 'hero' },
         h('p', { class: 'eyebrow' }, 'Juego bíblico · de 1 a 4 jugadores'),
         h('h1', null, 'Sabios del ', h('span', null, 'Libro')),
-        h('p', { class: 'lede' }, 'Responde preguntas de la Biblia contra tus amigos: todos contestan a la vez y gana quien más acierta. O recorran juntos el Camino del Peregrino, tirando el dado: cada casilla es una pregunta.')),
+        h('p', { class: 'lede' }, 'Responde preguntas de la Biblia contra tus amigos: todos contestan a la vez y gana quien más acierta. O recorran juntos el Progreso del Peregrino, tirando el dado: cada casilla es una pregunta.')),
       h('div', { class: 'entry' },
         h('section', { class: 'card profile' },
           h('h2', null, 'Tu jugador'),
@@ -511,7 +511,7 @@
           h('button', { class: 'btn', type: 'button', onclick: () => { S.screen = 'lsetup'; refresh(); } }, 'Jugar aquí'))),
       h('section', { class: 'rules' },
         h('p', null, h('strong', null, 'Puntos (trivia clásica). '), 'Cada acierto vale 100. Sumas hasta 50 más por responder rápido y 10 extra por cada acierto seguido, hasta 30.'),
-        h('p', null, h('strong', null, 'Camino del Peregrino. '), 'Solo en línea. Tiras el dado y avanzas; si caes en una casilla de pregunta y aciertas, te quedas, y si fallas, vuelves. El primero que entra a la Ciudad Celestial gana. Lo eliges al crear la sala.'),
+        h('p', null, h('strong', null, 'Progreso del Peregrino. '), 'Solo en línea. Tiras el dado y avanzas; si caes en una casilla de pregunta y aciertas, te quedas, y si fallas, vuelves. El primero que entra a la Ciudad Celestial gana. Lo eliges al crear la sala.'),
         h('p', null, h('strong', null, 'Jugar en línea. '), 'Crea una sala y envía el enlace por WhatsApp o donde quieras. No hace falta cuenta ni descargar nada: cada quien entra desde su navegador.')));
 
     return { el, update, tick: update };
@@ -920,7 +920,7 @@
     return { el, update() {} };
   }
 
-  /* ----- Camino del Peregrino (tablero con dados): la pantalla vive en camino-view.js ----- */
+  /* ----- Progreso del Peregrino (tablero con dados): la pantalla vive en camino-view.js ----- */
   const BoardView = window.createBoardView({ SH, h, On, isOpen, send, toast, leaveRoom, finePointer });
 
   /* ================= enrutador ================= */

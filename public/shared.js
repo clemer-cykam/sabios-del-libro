@@ -18,8 +18,8 @@
   const ROUNDS = [10, 15, 20];
   const SECS = [15, 20, 30];
   const LEVELS = ['all', 'easy', 'hard'];
-  const MODES = ['quiz', 'camino'];   // trivia clásica | Camino del Peregrino (tablero con dados)
-  const LENS = [24, 36, 48];          // casillas del camino: corto, normal, largo
+  const MODES = ['quiz', 'camino'];   // trivia clásica | Progreso del Peregrino (tablero con dados)
+  const LENS = [24, 36, 48, 100];     // casillas del camino: corto, normal, largo, épico
   const AVATARS = [
     { k: 'david', e: '🐑', n: 'David' },
     { k: 'noe', e: '🌈', n: 'Noé' },
@@ -37,7 +37,7 @@
     ['Esfuérzate y sé valiente.', 'Josué 1:6'],
     ['Pedid, y se os dará; buscad, y hallaréis.', 'Mateo 7:7'],
   ];
-  /* Para la pantalla final del Camino del Peregrino. */
+  /* Para la pantalla final del Progreso del Peregrino. */
   const VERSES_CAMINO = [
     ['Prosigo a la meta, al premio del supremo llamamiento de Dios en Cristo Jesús.', 'Filipenses 3:14'],
     ['He peleado la buena batalla, he acabado la carrera, he guardado la fe.', '2 Timoteo 4:7'],
@@ -120,7 +120,7 @@
 
 
   /* =====================================================================================
-   *  Camino del Peregrino (tablero con dados)
+   *  Progreso del Peregrino (tablero con dados)
    *  El camino es una cadena de texto: una letra por casilla.
    *    S = Ciudad de Destrucción (salida)       F = Ciudad Celestial (la puerta final)
    *    A E N V C = casilla de pregunta de cada tema (at, ev, nt, vs, cu)
@@ -146,12 +146,18 @@
     m: { name: 'Montes Deleitosos', icon: '🌄', kind: 'again', short: 'Tiras otra vez', text: 'Los pastores de los Montes Deleitosos le muestran la Ciudad a lo lejos. ¡Tira otra vez!' },
     u: { name: 'Valle de la Sombra de Muerte', icon: '🌑', kind: 'hard', n: 2, short: 'Pregunta difícil: si aciertas, avanzas 2 más', text: 'El valle es oscuro y peligroso. Debe responder una pregunta difícil: si acierta, avanza 2 casillas más.' },
     b: { name: 'Tierra de Beulah', icon: '🌷', kind: 'fwd', n: 2, short: 'Avanzas 2 casillas', text: 'En la Tierra de Beulah el aire es dulce y la Ciudad está cerca. ¡Avanza 2 casillas!' },
+    w: { name: 'Señor Sabio Mundano', icon: '🎩', kind: 'back', n: 2, short: 'Retrocedes 2 casillas', text: 'El Señor Sabio Mundano le aconseja un atajo fácil, lejos del camino angosto. Retrocede 2 casillas.' },
+    a: { name: 'Valle de la Humillación', icon: '🛡️', kind: 'hard', n: 2, short: 'Pregunta difícil: si aciertas, avanzas 2 más', text: 'En el valle lo ataca el terrible Apolión. Debe responder una pregunta difícil con la espada del Espíritu: si acierta, avanza 2 casillas más.' },
+    c: { name: 'Prado del Camino Fácil', icon: '🌾', kind: 'skip', n: 1, short: 'Pierdes un turno', text: 'El prado parecía un buen atajo, pero llega la tormenta y se pierde. Pierde su próximo turno.' },
+    e: { name: 'Tierra Encantada', icon: '😴', kind: 'hard', n: 2, short: 'Pregunta difícil: si aciertas, avanzas 2 más', text: 'El aire adormece al peregrino. Para mantenerse despierto debe responder una pregunta difícil: si acierta, avanza 2 casillas más.' },
+    f: { name: 'Río del Agua de Vida', icon: '💧', kind: 'again', short: 'Tiras otra vez', text: 'El peregrino bebe del agua clara del río y recobra fuerzas. ¡Tira otra vez!' },
   };
   /* Qué lugares lleva cada longitud de camino, en el orden en que se encuentran. */
   const LANDMARKS = {
     24: ['p', 'g', 'h', 'r', 'm'],
     36: ['p', 'g', 'i', 'x', 'h', 'r', 'd', 'm'],
     48: ['p', 'g', 'i', 'x', 'h', 'l', 'r', 'd', 'm', 'u', 'b'],
+    100: ['p', 'w', 'g', 'i', 'x', 'h', 'l', 'a', 'u', 'r', 'c', 'd', 'm', 'f', 'e', 'b'],
   };
 
   /* Información de una casilla (para pintarla y para que el servidor aplique su efecto). */

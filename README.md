@@ -5,14 +5,14 @@ entran desde su navegador: **sin cuentas, sin descargas y sin instalar nada**. T
 
 - **Trivia clásica:** todos responden la misma pregunta a la vez; gana quien suma más puntos por acertar y por responder
   rápido. También se puede jugar por turnos en un solo dispositivo.
-- **Camino del Peregrino:** un tablero inspirado en *El Progreso del Peregrino*, de John Bunyan. Cada jugador mueve su
+- **Progreso del Peregrino:** un tablero inspirado en *El Progreso del Peregrino*, de John Bunyan. Cada jugador mueve su
   ficha **tirando el dado**, como en el parchís; las casillas son preguntas bíblicas y cristianas, y los lugares del camino
   (el Pantano del Desaliento, la Feria de la Vanidad, la Cruz…) traen premios y estorbos. Gana quien entra primero en la
   Ciudad Celestial. Solo se juega en línea.
 
 - 203 preguntas en 5 temas (Antiguo Testamento, Vida de Jesús, Hechos y cartas, Versículos, Cultura cristiana), entre ellas
   8 sobre el libro de Bunyan.
-- Trivia: partidas de 10, 15 o 20 preguntas. Camino: corto (24 casillas), normal (36) o largo (48). En ambos, 15, 20 o
+- Trivia: partidas de 10, 15 o 20 preguntas. Camino: corto (24 casillas), normal (36), largo (48) o épico (100). En ambos, 15, 20 o
   30 segundos por pregunta y nivel fácil, difícil o mixto.
 - Funciona en teléfono, tableta y computadora, en modo claro y oscuro.
 
@@ -116,7 +116,7 @@ comienza la partida. Si se va o pierde la conexión, el mando pasa a otro jugado
   correcta con una explicación y su cita bíblica; a los 9 segundos pasa sola a la siguiente (el anfitrión puede saltar la
   espera).
 
-### Camino del Peregrino
+### Progreso del Peregrino
 
 Cada jugador es un peregrino que sale de la **Ciudad de Destrucción** y quiere llegar a la **Ciudad Celestial**. El camino
 se genera al azar en cada partida (los lugares cambian de sitio) y se ve entero en pantalla, con una ficha por jugador.
@@ -169,7 +169,7 @@ y la puerta se escogen entre las más difíciles que permitan esos filtros. No s
 
 ```
 server.js          Servidor: sirve la página y arbitra las partidas por WebSocket (ruta /ws)
-camino.js          Reglas del Camino del Peregrino en el servidor: dado, casillas, turnos, puerta, final
+camino.js          Reglas del Progreso del Peregrino en el servidor: dado, casillas, turnos, puerta, final
 public/
   index.html       Página
   style.css        Estilos (azul lapislázuli y oro, modo claro y oscuro)
@@ -221,7 +221,7 @@ Ejecuta 62 pruebas, con los relojes acelerados:
 - **Trivia y servidor** (23 + 11): el banco de preguntas, las reglas de puntos y el servidor completo con clientes
   WebSocket reales (partida de 4 jugadores con puntos exactos, reconexión, anfitrión que se va, expulsión, sala llena,
   mensajes malformados, límites de ritmo, páginas estáticas…).
-- **Camino del Peregrino** (28): el generador de caminos (miles de caminos comprobados), cada lugar y cada regla (dado,
+- **Progreso del Peregrino** (28): el generador de caminos (miles de caminos comprobados), cada lugar y cada regla (dado,
   aciertos y fallos, 6 que repite, turnos perdidos, puerta, quien se desconecta o se va, «Terminar partida», revancha) y una
   simulación de partidas de 4 jugadores que revisa la coherencia de cada estado que recibe cada cliente.
 
