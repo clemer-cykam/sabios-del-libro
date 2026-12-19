@@ -508,18 +508,36 @@ table.tbl { width: 100%; border-collapse: collapse; font-family: var(--ui); }
 .lg-list strong { color: var(--ink); }
 .lg-list .em { font-family: var(--emoji); font-size: 1.2rem; line-height: 1; }
 
-/* el dado */
+/* el dado: un cubo en 3D que flota */
 .die {
-  position: relative; width: 78px; height: 78px; flex: none; padding: 11px;
-  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  border-radius: 17px; background: var(--panel); border: 3px solid var(--gold-fill);
-  box-shadow: 0 8px 16px -10px rgba(0, 0, 0, 0.7);
+  --d: 88px;
+  position: relative; width: var(--d); height: var(--d); flex: none; margin: 8px 18px 22px 6px;
+  perspective: 560px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
 }
-.die i { border-radius: 50%; margin: 2px; background: transparent; }
-.die i.on { background: var(--ink); }
-.die .qm { position: absolute; inset: 0; display: none; place-items: center; font-family: var(--display); font-weight: 400; font-size: 2.4rem; color: var(--gold); }
+.die.grab { cursor: grabbing; }
+.die .turn, .die .cube { position: absolute; inset: 0; transform-style: preserve-3d; }
+.die .face {
+  position: absolute; inset: 0; padding: 13px;
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  border-radius: 16px; border: 3px solid var(--gold-fill);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--panel) 82%, #fff), var(--panel) 55%, color-mix(in srgb, var(--panel) 90%, #000));
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.die .f1 { transform: translateZ(calc(var(--d) / 2)); }
+.die .f6 { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
+.die .f3 { transform: rotateY(90deg) translateZ(calc(var(--d) / 2)); filter: brightness(0.94); }
+.die .f4 { transform: rotateY(-90deg) translateZ(calc(var(--d) / 2)); filter: brightness(0.94); }
+.die .f2 { transform: rotateX(90deg) translateZ(calc(var(--d) / 2)); filter: brightness(1.04); }
+.die .f5 { transform: rotateX(-90deg) translateZ(calc(var(--d) / 2)); filter: brightness(0.88); }
+.die i { border-radius: 50%; margin: 3px; background: transparent; }
+.die i.on { background: var(--ink); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35); }
+.die .qm { position: absolute; inset: 0; display: none; place-items: center; font-family: var(--display); font-weight: 400; font-size: 2.6rem; color: var(--gold); }
 .die.idle i { display: none; }
 .die.idle .qm { display: grid; }
+.die .dshadow {
+  position: absolute; left: 12%; right: 12%; bottom: -18px; height: 14px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.38), transparent); pointer-events: none;
+}
 
 /* tarjetas de turno, de lugar y de resultado */
 .whose { position: relative; display: flex; align-items: center; gap: 12px; }
@@ -570,11 +588,18 @@ table.tbl { width: 100%; border-collapse: collapse; font-family: var(--ui); }
   @keyframes rise { from { transform: scaleY(0.1); } to { transform: scaleY(1); } }
   .hero h1, .hero .lede, .hero .eyebrow { animation: leaf-in 0.5s ease-out both; }
   .hero .lede { animation-delay: 0.08s; }
-  .die.rolling { animation: tumble 0.5s linear infinite; }
-  @keyframes tumble {
-    0% { transform: rotate(0) scale(1); } 25% { transform: rotate(-14deg) scale(1.08); }
-    50% { transform: rotate(12deg) scale(0.96); } 75% { transform: rotate(-8deg) scale(1.06); } 100% { transform: rotate(0) scale(1); }
+  .die { animation: float 3.4s ease-in-out infinite; }
+  .die .dshadow { animation: float-shadow 3.4s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+  @keyframes float-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.82); opacity: 0.65; } }
+  .die.grab { animation-play-state: paused; }
+  .die.rolling { animation: toss var(--roll, 1s) cubic-bezier(0.3, 0.1, 0.5, 1) both; }
+  .die.rolling .dshadow { animation: toss-shadow var(--roll, 1s) ease-in-out both; }
+  @keyframes toss {
+    0% { transform: translateY(0) scale(1); } 32% { transform: translateY(-58px) scale(1.14); }
+    66% { transform: translateY(0) scale(1); } 80% { transform: translateY(-14px); } 92% { transform: translateY(0); } 100% { transform: translateY(0); }
   }
+  @keyframes toss-shadow { 0%, 66%, 100% { transform: scaleX(1); opacity: 1; } 32% { transform: scaleX(0.5); opacity: 0.35; } }
   .pc.hop { animation: hop 0.22s ease-out; }
   @keyframes hop { 40% { transform: translateY(-30%) scale(1.14); } }
   .pc.active:not(.mc) { animation: pulse 1.8s ease-in-out infinite; }

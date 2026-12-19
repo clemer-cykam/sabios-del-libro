@@ -638,6 +638,25 @@ campTest('saltar la espera: solo quien tiró o el anfitrión, y con el número d
   assert.ok(Date.now() - t0 < 200);
 }, { campRevealMs: 1500, eventMs: 1500 });
 
+campTest('saltar la espera de la tirada: la ficha llega ya, solo si lo pide quien tiró o el anfitrión', async (app) => {
+  const { cs, room } = await game(app, 3, {}, TB);
+  const [A, B, C] = cs;
+  const a = await toRoll(cs);
+  room.pos[uidOf(a)] = 0;
+  app.dice.push(3);
+  const n = a.state.turnN;
+  a.send({ t: 'roll', n });
+  await a.until((s) => s.turnN === n && s.phase === 'move', 'la tirada');
+  const other = cs.find((c) => c !== a && c !== A);
+  other.send({ t: 'next', n });
+  a.send({ t: 'next', n: n + 1 });
+  await sleep(40);
+  assert.equal(a.state.phase, 'move', 'ni otro jugador ni un turno equivocado saltan la tirada');
+  a.send({ t: 'next', n });
+  await a.until((s) => s.phase !== 'move', 'que la ficha llegue');
+  assert.equal(room.pos[uidOf(a)], 3);
+}, { moveMs: () => 3000 });
+
 campTest('quien sale en plena partida deja de jugar y conserva su casilla; si salía quien tenía el turno, pasa', async (app) => {
   const { cs, room } = await game(app, 3);
   const [A, B, C] = cs;

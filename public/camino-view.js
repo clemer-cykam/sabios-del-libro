@@ -49,35 +49,69 @@
     const stars = (s, uid) => (s.stars && s.stars[uid]) || 0;
 
     /* ----- el dado ----- */
+    const ROLL_MS = 1000; // lo que tarda el dado en girar antes de que camine la ficha
+    /* Giro del cubo (en grados, X e Y) que deja de frente cada cara: caras opuestas suman 7. */
+    const ORI = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
+    /* Un dado de verdad: un cubo en 3D que flota, se lanza con el botón y se puede arrastrar para verlo desde otros ángulos. */
     function Die() {
-      const pips = Array.from({ length: 9 }, () => h('i'));
-      const el = h('div', { class: 'die idle', 'aria-hidden': 'true' }, pips, h('b', { class: 'qm' }, '?'));
-      let timer = 0;
+      const faces = [1, 2, 3, 4, 5, 6].map((n) => h('div', { class: 'face f' + n },
+        Array.from({ length: 9 }, (_, i) => h('i', PIPS[n].includes(i) ? { class: 'on' } : null)),
+        h('b', { class: 'qm' }, '?')));
+      const cube = h('div', { class: 'cube' }, faces);
+      const turn = h('div', { class: 'turn' }, cube);
+      const el = h('div', { class: 'die idle', 'aria-hidden': 'true', title: 'Arrástralo para girarlo' }, h('span', { class: 'dshadow' }), turn);
+      let timer = 0, rx = -18, ry = 24, drag = null;
+      const tilt = (smooth) => {
+        turn.style.transition = smooth ? 'transform 0.35s ease-out' : 'none';
+        turn.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+      };
+      const orient = (rxx, ryy, rz) => { cube.style.transform = `rotateX(${rxx}deg) rotateY(${ryy}deg) rotateZ(${rz || 0}deg)`; };
+      tilt(false); orient(0, 0, 0);
+      /* arrastrar con el dedo o el ratón: el dado gira y se queda en el ángulo que le des */
+      turn.addEventListener('pointerdown', (e) => {
+        if (el.classList.contains('rolling')) return;
+        drag = { x: e.clientX, y: e.clientY };
+        el.classList.add('grab');
+        try { turn.setPointerCapture(e.pointerId); } catch (err) { /* ignorar */ }
+      });
+      turn.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        ry += (e.clientX - drag.x) * 0.8; rx -= (e.clientY - drag.y) * 0.8;
+        drag.x = e.clientX; drag.y = e.clientY;
+        tilt(false);
+      });
+      const drop = () => { drag = null; el.classList.remove('grab'); };
+      turn.addEventListener('pointerup', drop);
+      turn.addEventListener('pointercancel', drop);
       function show(v) {
+        clearTimeout(timer);
+        el.classList.remove('rolling');
         el.classList.toggle('idle', !v);
-        pips.forEach((p, i) => p.classList.toggle('on', !!v && PIPS[v].includes(i)));
+        cube.style.transition = 'none';
+        const o = ORI[v] || ORI[1];
+        orient(o[0], o[1], 0);
       }
-      /* Gira unos instantes con caras al azar (solo adorno) y se detiene en el número que ya salió. */
+      /* Lo lanza al aire: gira con vueltas al azar y cae mostrando el número que ya salió. */
       function roll(v, ms, done) {
-        clearInterval(timer);
+        clearTimeout(timer);
         if (ms < 150 || reduced()) { show(v); if (done) done(); return; }
+        el.classList.remove('idle');
+        rx = -18; ry = 24; tilt(true);
+        const sign = () => (Math.random() < 0.5 ? -1 : 1);
+        const turns = () => 360 * (1 + Math.floor(Math.random() * 2)) * sign();
+        cube.style.transition = 'none';
+        orient(Math.random() * 360, Math.random() * 360, Math.random() * 360);
+        void cube.offsetWidth; // fija la posición de salida antes de animar
+        el.style.setProperty('--roll', ms + 'ms');
         el.classList.add('rolling');
-        const t0 = Date.now();
-        let last = 0;
-        show(1 + Math.floor(Math.random() * 6));
-        timer = setInterval(() => {
-          if (!el.isConnected || Date.now() - t0 >= ms) {
-            clearInterval(timer);
-            el.classList.remove('rolling');
-            show(v);
-            if (done && el.isConnected) done();
-            return;
-          }
-          let f;
-          do { f = 1 + Math.floor(Math.random() * 6); } while (f === last);
-          last = f;
-          show(f);
-        }, 85);
+        cube.style.transition = `transform ${ms}ms cubic-bezier(0.3, 0.45, 0.4, 1)`;
+        const o = ORI[v];
+        orient(o[0] + turns(), o[1] + turns(), turns());
+        timer = setTimeout(() => {
+          if (!el.isConnected) return;
+          show(v);
+          if (done) done();
+        }, ms);
       }
       return { el, show, roll };
     }
@@ -352,7 +386,7 @@
               moveSeen = s.turnN;
               const steps = to - s.die.from;
               const spare = (s.nextMs || 0) - (steps * 240 + 350);
-              o = { step: 240, delay: clamp(spare, 0, 700), snap: spare < -150 };
+              o = { step: 240, delay: clamp(spare, 0, ROLL_MS), snap: spare < -150 };
             }
           } else if (s.phase === 'event' || s.phase === 'reveal') {
             o = { step: 170, delay: s.phase === 'reveal' ? 900 : 450 };
@@ -437,7 +471,8 @@
         const die = Die();
         const text = h('p', { class: 'mvtext' }, me ? 'Tirando el dado…' : `${P(s, s.turn).name} tira el dado…`);
         const spare = (s.nextMs || 0) - (steps * 240 + 350);
-        die.roll(d.v, clamp(spare, 0, 700), () => { text.textContent = moveText(s); });
+        die.roll(d.v, clamp(spare, 0, ROLL_MS), () => { text.textContent = moveText(s); });
+        st = { cta: null };
         stage.replaceChildren(h('article', { class: 'leaf enter' },
           h('div', { class: 'whose' }, tokenOf(s, s.turn), h('h2', null, me ? 'Tu tirada' : 'Tirada de ' + P(s, s.turn).name)),
           h('div', { class: 'rollbox' }, die.el, h('div', { class: 'rollside' }, text))));
@@ -623,13 +658,13 @@
         const s = On.snap;
         if (!s) return;
         if (s.phase === 'reveal') send({ t: 'next', q: s.q });
-        else if (s.phase === 'event' || s.phase === 'level') send({ t: 'next', n: s.turnN });
+        else if (s.phase === 'move' || s.phase === 'event' || s.phase === 'level') send({ t: 'next', n: s.turnN });
       }
 
       function buildFoot(s) {
         ft = {};
         const items = [];
-        if (s.phase === 'event' || s.phase === 'reveal' || s.phase === 'level') {
+        if (s.phase === 'move' || s.phase === 'event' || s.phase === 'reveal' || s.phase === 'level') {
           ft.next = h('button', { id: 'next', class: 'btn primary', type: 'button', onclick: skipWait }, 'Continuar');
           ft.info = h('span', { class: 'grow' });
           st.cta = ft.next;
@@ -677,7 +712,7 @@
         const me = s.turn === s.you;
         if (st.btn) st.btn.disabled = !isOpen() || rolled === s.turnN;
         let msg;
-        if (me) msg = !isOpen() ? 'Sin conexión. Reconectando…' : rolled === s.turnN ? 'Tirando…' : 'Toca el dado para avanzar. Si no lo haces a tiempo, se tirará por ti.';
+        if (me) msg = !isOpen() ? 'Sin conexión. Reconectando…' : rolled === s.turnN ? 'Tirando…' : 'Lanza el dado con el botón. Arrástralo para verlo desde otros ángulos. Si no lo lanzas a tiempo, se tirará por ti.';
         else if ((s.players[s.turn] || {}).off) msg = `${P(s, s.turn).name} está sin conexión. Si no vuelve enseguida, se le pasa el turno.`;
         else msg = `Esperando la tirada de ${P(s, s.turn).name}…`;
         if (st.info.textContent !== msg) st.info.textContent = msg;

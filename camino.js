@@ -364,10 +364,11 @@
       doRoll(room, t);
       return true;
     }
-    /* Quien tiró (o el anfitrión) salta la espera del resultado o del lugar especial. */
+    /* Quien tiró (o el anfitrión) salta la espera de la tirada, del resultado o del lugar especial. */
     function skipWait(room, p, isHost, m, t) {
       if (!isHost && p.uid !== room.turn) return false;
       if (room.phase === 'reveal' && m.q === room.q) { endTurn(room, t); return true; }
+      if (room.phase === 'move' && m.n === room.turnN) { land(room, t); return true; }
       if (room.phase === 'event' && m.n === room.turnN) { endTurn(room, t); return true; }
       if (room.phase === 'level' && m.n === room.turnN) { endTurn(room, t); return true; }
       return false;
