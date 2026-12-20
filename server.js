@@ -17,6 +17,7 @@
  *   hello{v,pid}  create{name,av}  join{code,name,av}  leave  settings{patch}  start
  *   answer{q,c}   next{q,n}        kick{uid}           rematch  ping{ts}
  *   roll{n}       end   (estas dos, solo en el Progreso del Peregrino; las reglas están en camino.js)
+ *   flip{n,i}     (Memoria: dar vuelta la carta i en el turno n; las reglas están en memoria.js; «end» y «next» también valen)
  * Servidor → cliente:
  *   hello{v}  room{...estado completo...}  none  error{msg}  kicked  replaced  pong{ts}
  * Las peticiones que esperan respuesta llevan `rid`; la respuesta lo repite.
@@ -33,6 +34,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const QUESTIONS = require('./public/questions.js');
 const SH = require('./public/shared.js').createShared(QUESTIONS);
 const { createCamino } = require('./camino.js');
+const { createMemoria } = require('./memoria.js');
 
 const PROTOCOL = 2;
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin I, L, O, 0 ni 1 para no confundir
@@ -56,6 +58,8 @@ const DEFAULTS = {
   campRevealMs: 7000, // cuánto se muestra la respuesta antes de pasar el turno
   specGraceMs: 4000,  // cuando quien tiró ya respondió, los demás tienen este plazo extra
   offTurnMs: 2500,    // quien pierde la conexión en su turno lo pierde a los pocos segundos
+  memMatchMs: 5000,   // memoria: cuánto se ve una pareja (con su versículo o su nota)
+  memMissMs: 2600,    // memoria: cuánto se ven dos cartas que no hacen pareja
   rollDie: null,      // para pruebas: () => número del 1 al 6 (por defecto, aleatorio del servidor)
   firstPlayer: null,  // para pruebas: (n) => asiento que abre la partida (por defecto, al azar)
   board: null,        // para pruebas: un camino fijo (texto con la longitud elegida) en vez del generado
@@ -121,6 +125,8 @@ function createApp(options = {}) {
   const live = new Map();    // pid -> conexión WebSocket activa
   const now = () => Date.now();
   const camino = createCamino(o, SH);
+  const memoria = createMemoria(o, SH);
+  const engineOf = (room) => (room.mode === 'memoria' ? memoria : camino); // las reglas de la partida en curso
 
   /* ----- envío ----- */
   function send(ws, obj) {
@@ -141,6 +147,7 @@ function createApp(options = {}) {
       totalMs: 0, qStart: 0, endsAt: 0, settleAt: 0, nextAt: 0, idleSince: 0,
     };
     camino.reset(room);
+    memoria.reset(room);
     return room;
   }
   function addPlayer(room, pid, name, av) {
@@ -183,7 +190,7 @@ function createApp(options = {}) {
       s.pool = SH.poolFor(room.settings).length;
       return s;
     }
-    if (room.mode === 'camino') return camino.state(room, s, t);
+    if (room.mode) return engineOf(room).state(room, s, t);
     s.roster = room.roster;
     s.q = room.q;
     s.total = room.qs.length;
@@ -224,6 +231,7 @@ function createApp(options = {}) {
       if (room.endsAt) room.endsAt += d;
       if (room.nextAt) room.nextAt += d;
       camino.shift(room, d);
+      memoria.shift(room, d);
       room.settleAt = 0;
       for (const x of room.players.values()) if (x.offSince) x.offSince += d;
     }
@@ -276,6 +284,7 @@ function createApp(options = {}) {
     room.phase = 'lobby'; room.q = -1; room.qs = []; room.Qs = []; room.roster = []; room.rounds = {};
     room.seed = ''; room.qStart = room.endsAt = room.nextAt = room.settleAt = 0;
     camino.reset(room);
+    memoria.reset(room);
   }
 
   /* ----- fases de la partida ----- */
@@ -321,8 +330,8 @@ function createApp(options = {}) {
       if (transferHost(room, false)) changed = true;
     }
 
-    if (room.mode === 'camino' && room.phase !== 'lobby') {
-      if (camino.step(room, t)) changed = true;
+    if (room.mode && room.phase !== 'lobby') {
+      if (engineOf(room).step(room, t)) changed = true;
     } else if (room.phase === 'question') {
       const active = room.roster.map((uid) => room.players.get(uid)).filter((p) => p && !p.left && p.ws);
       if (t >= room.endsAt + o.graceMs) { reveal(room, t); changed = true; }
@@ -456,9 +465,9 @@ function createApp(options = {}) {
       case 'start': {
         if (!isHost || room.phase !== 'lobby') return;
         const roster = seated(room).slice(0, SH.MAX_PLAYERS).map((x) => x.uid);
-        if (room.settings.mode === 'camino') {
+        if (room.settings.mode === 'camino' || room.settings.mode === 'memoria') {
           room.roster = roster;
-          const err = camino.start(room, now());
+          const err = (room.settings.mode === 'memoria' ? memoria : camino).start(room, now());
           if (err) { room.roster = []; return fail(ws, rid, err); }
           pushRoom(room);
           return;
@@ -488,7 +497,7 @@ function createApp(options = {}) {
         return;
       }
       case 'next': {
-        if (room.mode === 'camino') { if (camino.skipWait(room, p, isHost, m, now())) pushRoom(room); return; }
+        if (room.mode) { if (engineOf(room).skipWait(room, p, isHost, m, now())) pushRoom(room); return; }
         if (!isHost || room.phase !== 'reveal' || m.q !== room.q) return;
         advance(room, now());
         pushRoom(room);
@@ -498,8 +507,12 @@ function createApp(options = {}) {
         if (room.mode === 'camino' && camino.roll(room, p, m.n, now())) pushRoom(room);
         return;
       }
+      case 'flip': {
+        if (room.mode === 'memoria' && memoria.flip(room, p, m.n, m.i, now())) pushRoom(room);
+        return;
+      }
       case 'end': {
-        if (isHost && room.mode === 'camino' && camino.end(room)) pushRoom(room);
+        if (isHost && room.mode && engineOf(room).end(room)) pushRoom(room);
         return;
       }
       case 'rematch': {

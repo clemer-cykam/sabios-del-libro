@@ -1,7 +1,7 @@
 # Sabios del Libro · versión abierta
 
 Juego bíblico para **1 a 4 jugadores**. Uno crea una sala, comparte un enlace (por WhatsApp, por ejemplo) y los demás
-entran desde su navegador: **sin cuentas, sin descargas y sin instalar nada**. Tiene dos modos de juego:
+entran desde su navegador: **sin cuentas, sin descargas y sin instalar nada**. Tiene tres modos de juego:
 
 - **Trivia clásica:** todos responden la misma pregunta a la vez; gana quien suma más puntos por acertar y por responder
   rápido. También se puede jugar por turnos en un solo dispositivo.
@@ -12,6 +12,12 @@ entran desde su navegador: **sin cuentas, sin descargas y sin instalar nada**. T
   difícil). Quien cruza primero la puerta de un nivel gana 3 estrellas; cada acierto suma 1. El sexto nivel es el
   **premio: gozo en el Señor**, con el podio por estrellas. También hay «Jornada corta» (3 niveles) y «Un solo tablero»
   (24, 36, 48 o 100 casillas, gana quien llega primero a la Ciudad Celestial). Solo se juega en línea.
+- **Memoria bíblica:** un juego de parejas con cartas que se voltean en 3D. Las cartas mezclan tres temas: **escenas
+  bíblicas** (un dibujo y su nombre), **El Progreso del Peregrino** (un lugar y su nombre) y **versículos** (el texto y su
+  cita). Por turnos destapas dos cartas; si son pareja te las quedas, ves su nota o su versículo y sigues jugando. Cada
+  pareja seguida vale una estrella más que la anterior (1, 2, 3…), así que una racha larga decide la partida. Hay tres
+  tamaños de mesa (12, 16 o 24 cartas), un reloj por turno, sonidos (con botón para silenciarlos) y «Continuar» para no
+  esperar la pausa. Se juega en línea con 1 a 4 jugadores.
 
 - 264 preguntas en 5 temas (Antiguo Testamento, Vida de Jesús, Hechos y cartas, Versículos, Cultura cristiana), entre ellas
   8 sobre el libro de Bunyan.
@@ -160,7 +166,21 @@ se genera al azar en cada partida (los lugares cambian de sitio) y se ve entero 
 Las preguntas de las casillas salen del mismo banco y respetan los ajustes de *Nivel* y *Temas*; las de la Colina, el Valle
 y la puerta se escogen entre las más difíciles que permitan esos filtros. No se repiten hasta agotar el mazo de cada tema.
 
-### Común a los dos modos
+### Memoria bíblica
+
+El anfitrión elige el tamaño de la mesa (**Fácil** 12 cartas, **Medio** 16, **Difícil** 24) y el tiempo por turno.
+Las parejas se reparten a partes iguales entre los tres temas.
+
+1. Quien tiene el turno destapa dos cartas. Si el reloj se acaba, el servidor destapa las que falten al azar; quien deja
+   pasar dos turnos seguidos pierde los siguientes.
+2. **Pareja:** se las queda, ve la nota o el versículo y **vuelve a jugar**. **Fallo:** las dos cartas se quedan a la vista
+   unos segundos para que todos las memoricen y pasa el turno.
+3. Cada pareja vale tantas estrellas como parejas seguidas lleva ese jugador en su racha (1, 2, 3…); un fallo la corta.
+4. Gana quien suma más estrellas; desempatan las parejas y después el orden de asiento.
+
+Las caras de las cartas ocultas **nunca salen del servidor**: el navegador solo recibe lo que ya está a la vista.
+
+### Común a los tres modos
 
 - Si a alguien se le cae la conexión, el juego lo reintenta solo y esa persona vuelve a su lugar; mientras tanto la
   partida no la espera. Recargar la página también devuelve a la partida.
@@ -173,12 +193,14 @@ y la puerta se escogen entre las más difíciles que permitan esos filtros. No s
 ```
 server.js          Servidor: sirve la página y arbitra las partidas por WebSocket (ruta /ws)
 camino.js          Reglas del Progreso del Peregrino en el servidor: dado, casillas, turnos, puerta, final
+memoria.js         Reglas de la Memoria bíblica en el servidor: mazo, turnos, rachas, reloj, final
 public/
   index.html       Página
   style.css        Estilos (azul lapislázuli y oro, modo claro y oscuro)
   app.js           Cliente: pantallas, conexión con reconexión automática, modo local
   camino-art.js    Mapa ilustrado del Camino: dónde va cada casilla y el paisaje del Peregrino (SVG propio)
   camino-view.js   Pantalla del tablero: casillas, fichas, dado y tarjetas de cada fase
+  memoria-view.js  Pantalla de la Memoria: mesa de cartas con volteo 3D, sellos, sonidos
   shared.js        Reglas compartidas con el servidor: puntos, barajado, selección de preguntas, generador del camino
   questions.js     Banco de preguntas
   fonts/           Tipografías incluidas (licencia SIL OFL, ver fonts/LICENCIAS.txt)
@@ -190,7 +212,7 @@ testlib/           Utilidades de las pruebas (servidor de prueba y clientes WebS
   servidor cuenta. El tiempo de cada respuesta lo mide el servidor, los puntos y el dado los decide el servidor y la
   respuesta correcta no viaja a los navegadores hasta que termina la ronda.
 - **Protocolo (versión 2):** mensajes JSON por WebSocket. El cliente envía `hello`, `create`, `join`, `leave`, `settings`,
-  `start`, `answer`, `next`, `kick`, `rematch` y `ping`, y en el Camino también `roll` (tirar el dado) y `end` (el
+  `start`, `answer`, `next`, `kick`, `rematch` y `ping`, y en el Camino también `roll` (tirar el dado), en la Memoria `flip` (destapar una carta) y en ambos `end` (el
   anfitrión termina la partida); el servidor responde con el estado completo de la sala (`room`) cada vez que algo cambia.
   El texto de cada mensaje está documentado en la cabecera de `server.js`. Si el servidor se actualiza con una página
   abierta, la página avisa de que hay que recargar.
@@ -219,7 +241,7 @@ Edita `public/questions.js`. Cada pregunta tiene esta forma:
 npm test
 ```
 
-Ejecuta 62 pruebas, con los relojes acelerados:
+Ejecuta 84 pruebas, con los relojes acelerados:
 
 - **Trivia y servidor** (23 + 11): el banco de preguntas, las reglas de puntos y el servidor completo con clientes
   WebSocket reales (partida de 4 jugadores con puntos exactos, reconexión, anfitrión que se va, expulsión, sala llena,
@@ -227,6 +249,9 @@ Ejecuta 62 pruebas, con los relojes acelerados:
 - **Progreso del Peregrino** (28): el generador de caminos (miles de caminos comprobados), cada lugar y cada regla (dado,
   aciertos y fallos, 6 que repite, turnos perdidos, puerta, quien se desconecta o se va, «Terminar partida», revancha) y una
   simulación de partidas de 4 jugadores que revisa la coherencia de cada estado que recibe cada cliente.
+
+- **Memoria bíblica** (18): el mazo y sus tres tamaños, que las cartas ocultas no viajan al navegador, parejas, rachas,
+  fallos, reloj y destapado automático, jugadores desconectados, final, desempates y la partida completa por WebSocket.
 
 Para fijar el azar, `createApp` acepta estas opciones solo para pruebas: `rollDie` (el dado), `firstPlayer` (quién abre),
 `board` (un camino fijo en vez del generado) y `seed` (la semilla de la partida).

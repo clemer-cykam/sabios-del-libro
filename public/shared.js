@@ -18,7 +18,8 @@
   const ROUNDS = [10, 15, 20];
   const SECS = [15, 20, 30];
   const LEVELS = ['all', 'easy', 'hard'];
-  const MODES = ['quiz', 'camino'];   // trivia clásica | Progreso del Peregrino (tablero con dados)
+  const MODES = ['quiz', 'camino', 'memoria'];
+  const MSZ = [1, 2, 3]; // memoria: 12, 16 o 24 cartas   // trivia clásica | Progreso del Peregrino (tablero con dados)
   const LENS = [24, 36, 48, 100];     // casillas del camino: corto, normal, largo, épico
   const LVS = [0, 3, 5];              // niveles: 0 = un solo tablero; 3 = jornada corta; 5 = jornada completa
   const LV_LEN = 35;                  // casillas de cada nivel
@@ -85,15 +86,16 @@
   }
 
   /* ----- ajustes de partida ----- */
-  function defaultSettings() { return { mode: 'quiz', len: 36, lv: 5, rounds: 10, secs: 20, level: 'all', cats: ALL_CATS.slice() }; }
+  function defaultSettings() { return { mode: 'quiz', len: 36, lv: 5, msz: 2, rounds: 10, secs: 20, level: 'all', cats: ALL_CATS.slice() }; }
 
   /* Aplica solo los cambios válidos; ignora lo que no entiende. Siempre devuelve un objeto nuevo. */
   function normalizeSettings(base, patch) {
-    const s = { mode: base.mode || 'quiz', len: base.len || 36, lv: LVS.includes(base.lv) ? base.lv : 5, rounds: base.rounds, secs: base.secs, level: base.level, cats: base.cats.slice() };
+    const s = { mode: base.mode || 'quiz', len: base.len || 36, lv: LVS.includes(base.lv) ? base.lv : 5, msz: MSZ.includes(base.msz) ? base.msz : 2, rounds: base.rounds, secs: base.secs, level: base.level, cats: base.cats.slice() };
     if (patch && typeof patch === 'object') {
       if (MODES.includes(patch.mode)) s.mode = patch.mode;
       if (LENS.includes(patch.len)) s.len = patch.len;
       if (LVS.includes(patch.lv)) s.lv = patch.lv;
+      if (MSZ.includes(patch.msz)) s.msz = patch.msz;
       if (ROUNDS.includes(patch.rounds)) s.rounds = patch.rounds;
       if (SECS.includes(patch.secs)) s.secs = patch.secs;
       if (LEVELS.includes(patch.level)) s.level = patch.level;
@@ -395,7 +397,7 @@
   }
 
   return {
-    MAX_PLAYERS, ALL_CATS, CATS, ROUNDS, SECS, LEVELS, MODES, LENS, LVS, LV_LEN, LV_MAP, LV_D, LV_START, LV_GATE, LV_THEMES, JOY_VERSES, themeOf, AVATARS, VERSES, VERSES_CAMINO,
+    MAX_PLAYERS, ALL_CATS, CATS, ROUNDS, SECS, LEVELS, MODES, LENS, LVS, MSZ, LV_LEN, LV_MAP, LV_D, LV_START, LV_GATE, LV_THEMES, JOY_VERSES, themeOf, AVATARS, VERSES, VERSES_CAMINO,
     CAT_LETTER, LETTER_CAT, CAT_ICONS, SQUARES, LANDMARKS,
     avatarOf, clamp, hashStr, rng, shuffle, roman,
     defaultSettings, normalizeSettings, poolFor, pickQuestions, buildQ, scoreRound, totalsFrom,

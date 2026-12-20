@@ -100,7 +100,7 @@ test('totales y ajustes', () => {
   assert.deepEqual(SH.totalsFrom(rounds, ['a', 'b']), { a: { pts: 310, hits: 2, best: 2 }, b: { pts: 140, hits: 1, best: 1 } });
   const base = SH.defaultSettings();
   assert.deepEqual(SH.normalizeSettings(base, { rounds: 15, secs: 30, level: 'hard', cats: ['at', 'zz', 'cu'] }),
-    { mode: 'quiz', len: 36, lv: 5, rounds: 15, secs: 30, level: 'hard', cats: ['at', 'cu'] });
+    { mode: 'quiz', len: 36, lv: 5, msz: 2, rounds: 15, secs: 30, level: 'hard', cats: ['at', 'cu'] });
   assert.deepEqual(SH.normalizeSettings(base, { mode: 'camino', len: 48 }), { ...base, mode: 'camino', len: 48 });
   assert.deepEqual(SH.normalizeSettings(base, { mode: 'otro', len: 40 }), base, 'modo y longitud inválidos se ignoran');
   assert.deepEqual(SH.normalizeSettings(base, { rounds: 99, secs: 1, level: 'x', cats: [] }), base, 'valores inválidos se ignoran');
@@ -125,7 +125,7 @@ test('los lugares del camino están completos y bien descritos', () => {
     assert.equal(new Set(SH.LANDMARKS[len]).size, SH.LANDMARKS[len].length, 'sin lugares repetidos');
   }
   assert.deepEqual(SH.LENS, [24, 36, 48, 100]);
-  assert.deepEqual(SH.MODES, ['quiz', 'camino']);
+  assert.deepEqual(SH.MODES, ['quiz', 'camino', 'memoria']);
   for (const [text, ref] of SH.VERSES_CAMINO) assert.ok(text.length > 10 && /\d/.test(ref), 'versículo con texto y cita');
   for (const cat of SH.ALL_CATS) {
     assert.ok(SH.CAT_ICONS[cat] && SH.CAT_LETTER[cat] && SH.LETTER_CAT[SH.CAT_LETTER[cat]] === cat, `tema ${cat}`);

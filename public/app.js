@@ -224,8 +224,8 @@
     const t = Date.now();
     const lat = Math.min(Net.rtt / 2, 1500); // el mensaje tardó en llegar: se descuenta del reloj
     On.snap = m;
-    On.endsAt = m.phase === 'question' || m.phase === 'roll' ? t + m.leftMs - lat : 0;
-    On.nextAt = m.phase === 'reveal' || m.phase === 'move' || m.phase === 'event' || m.phase === 'level' ? t + m.nextMs - lat : 0;
+    On.endsAt = m.phase === 'question' || m.phase === 'roll' || m.phase === 'pick' ? t + m.leftMs - lat : 0;
+    On.nextAt = m.phase === 'reveal' || m.phase === 'move' || m.phase === 'event' || m.phase === 'level' || m.phase === 'show' ? t + m.nextMs - lat : 0;
     if (!prev || prev.code !== m.code) {
       S.inviteCode = '';
       try { history.replaceState(null, '', '#' + m.code); } catch (e) { /* ignorar */ }
@@ -386,17 +386,19 @@
         onChange({ cats: ALL_CATS.filter((c) => cur.has(c)) });
       },
     }, CATS[k]));
+    const catsBox = h('fieldset', { class: 'seg' }, h('legend', { class: 'legend' }, 'Temas'), h('div', { class: 'opts-row' }, catBtns));
     const note = h('p', { class: 'note pool-note', 'aria-live': 'polite' });
     const modeNote = h('p', { class: 'note mode-note', 'aria-live': 'polite' }); // para que quien no elige también oiga el cambio de modo
     const el = h('div', { class: 'settings' },
-      withModes ? seg('mode', 'Modo de juego', [{ v: 'quiz', t: 'Trivia clásica' }, { v: 'camino', t: 'Progreso del Peregrino' }]) : null,
+      withModes ? seg('mode', 'Modo de juego', [{ v: 'quiz', t: 'Trivia clásica' }, { v: 'camino', t: 'Progreso del Peregrino' }, { v: 'memoria', t: 'Memoria bíblica' }]) : null,
       withModes ? modeNote : null,
       seg('lv', 'Partida', [{ v: 5, t: 'Por niveles · 5' }, { v: 3, t: 'Jornada corta · 3' }, { v: 0, t: 'Un solo tablero' }]),
       seg('len', 'Largo del camino', [{ v: 24, t: 'Corto · 24' }, { v: 36, t: 'Normal · 36' }, { v: 48, t: 'Largo · 48' }, { v: 100, t: 'Épico · 100' }]),
+      seg('msz', 'Cartas', [{ v: 1, t: 'Fácil · 12' }, { v: 2, t: 'Medio · 16' }, { v: 3, t: 'Difícil · 24' }]),
       seg('rounds', 'Preguntas', SH.ROUNDS.map((n) => ({ v: n, t: String(n) }))),
       seg('secs', 'Tiempo por pregunta', SH.SECS.map((n) => ({ v: n, t: n + ' s' }))),
       seg('level', 'Nivel', [{ v: 'all', t: 'Todos' }, { v: 'easy', t: 'Fácil' }, { v: 'hard', t: 'Difícil' }]),
-      h('fieldset', { class: 'seg' }, h('legend', { class: 'legend' }, 'Temas'), h('div', { class: 'opts-row' }, catBtns)),
+      catsBox,
       note);
     function set(st, editable, pool) {
       state.st = st; state.editable = editable;
@@ -409,14 +411,22 @@
       const niveles = camino && st.lv > 0;
       segEls.lv.hidden = !camino;
       segEls.len.hidden = !camino || niveles;
-      segEls.level.hidden = niveles;
-      segEls.rounds.hidden = camino;
-      modeNote.textContent = niveles
+      const memoria = withModes && st.mode === 'memoria';
+      segEls.msz.hidden = !memoria;
+      segEls.level.hidden = niveles || memoria;
+      segEls.rounds.hidden = camino || memoria;
+      catsBox.hidden = memoria;
+      segEls.secs.querySelector('legend').textContent = memoria ? 'Tiempo por turno' : 'Tiempo por pregunta';
+      modeNote.textContent = memoria
+        ? 'Cartas de tres temas mezclados: escenas bíblicas, El Progreso del Peregrino y versículos con su cita. Por turnos, destapa dos cartas: si son pareja te las quedas y sigues; cada pareja seguida vale una estrella más.'
+        : niveles
         ? `Cada nivel es un tablero de 35 casillas con su paisaje y su dificultad: de fácil a muy difícil${st.lv === 3 ? ' (jornada corta: tres niveles)' : ''}. Quien cruza primero la puerta gana 3 estrellas y cada acierto suma 1. Al final, el premio: gozo en el Señor.`
         : camino
         ? 'Cada jugador mueve su ficha tirando el dado hacia la Ciudad Celestial. Las casillas son preguntas bíblicas, y los lugares de «El Progreso del Peregrino» traen premios y estorbos.'
         : 'Todos responden la misma pregunta a la vez; gana quien suma más puntos.';
-      if (camino) {
+      if (memoria) {
+        note.textContent = st.msz === 1 ? 'Seis parejas: una partida corta.' : st.msz === 3 ? 'Doce parejas: un reto para buena memoria.' : 'Ocho parejas.';
+      } else if (camino) {
         note.textContent = n === 0 ? 'No hay preguntas con estos filtros.'
           : n < 30 ? `Con estos filtros hay solo ${n} preguntas: algunas se repetirán.`
           : `${n} preguntas disponibles con estos filtros. Cada casilla de pregunta saca una al azar.`;
@@ -518,6 +528,7 @@
       h('section', { class: 'rules' },
         h('p', null, h('strong', null, 'Puntos (trivia clásica). '), 'Cada acierto vale 100. Sumas hasta 50 más por responder rápido y 10 extra por cada acierto seguido, hasta 30.'),
         h('p', null, h('strong', null, 'Progreso del Peregrino. '), 'Solo en línea. Tiras el dado y avanzas; si caes en una casilla de pregunta y aciertas, te quedas, y si fallas, vuelves. Son cinco niveles, del más fácil al más difícil: quien cruza primero la puerta gana 3 estrellas y cada acierto suma 1. Al final, el premio: gozo en el Señor. Lo eliges al crear la sala.'),
+        h('p', null, h('strong', null, 'Memoria bíblica. '), 'Solo en línea. Cartas boca abajo de tres temas: escenas bíblicas, El Progreso del Peregrino y versículos. Por turnos destapas dos: si son pareja (un dibujo y su nombre, o un versículo y su cita) te las quedas, ves su nota y sigues jugando. Cada pareja seguida vale una estrella más que la anterior.'),
         h('p', null, h('strong', null, 'Jugar en línea. '), 'Crea una sala y envía el enlace por WhatsApp o donde quieras. No hace falta cuenta ni descargar nada: cada quien entra desde su navegador.')));
 
     return { el, update, tick: update };
@@ -929,18 +940,20 @@
   /* ----- Progreso del Peregrino (tablero con dados): la pantalla vive en camino-view.js ----- */
   const BoardView = window.createBoardView({ SH, h, On, isOpen, send, toast, leaveRoom, finePointer });
 
+  const MemoryView = window.createMemoryView({ SH, h, On, isOpen, send, toast, leaveRoom, finePointer });
+
   /* ================= enrutador ================= */
   function route() {
     let want;
     if (Net.status === 'replaced') want = 'replaced';
-    else if (On.snap) want = On.snap.phase === 'lobby' ? 'lobby' : On.snap.mode === 'camino' ? 'board' : 'play';
+    else if (On.snap) want = On.snap.phase === 'lobby' ? 'lobby' : On.snap.mode === 'camino' ? 'board' : On.snap.mode === 'memoria' ? 'memoria' : 'play';
     else if (S.local) want = 'play-local';
     else want = S.screen;
     if (want !== S.view) {
       S.view = want;
       const make = {
         home: HomeView, lsetup: LocalSetupView, lobby: LobbyView, replaced: ReplacedView,
-        play: () => PlayView(onlineSrc), 'play-local': () => PlayView(localSrc), board: () => BoardView(),
+        play: () => PlayView(onlineSrc), 'play-local': () => PlayView(localSrc), board: () => BoardView(), memoria: () => MemoryView(),
       }[want];
       S.current = make();
       app.replaceChildren(h('div', { class: 'shell' }, S.current.el));
