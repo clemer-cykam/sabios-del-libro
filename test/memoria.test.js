@@ -21,8 +21,9 @@ const P = (R, uid) => R.room.players.get(uid);
 /* Posiciones de las dos cartas de una pareja y de cartas que no hacen pareja. */
 const posOf = (room, pid) => [room.deck.indexOf(pid + 'a'), room.deck.indexOf(pid + 'b')];
 
-test('baraja: 12, 16 o 24 cartas, cada pareja dos veces y de los tres temas', () => {
-  for (const [msz, n] of [[1, 12], [2, 16], [3, 24]]) {
+test('baraja por dificultad: 12 solo imágenes, 16 imagen y texto, 24 los tres temas', () => {
+  const kinds = (R) => new Set(R.room.deck.map((_, i) => R.M.state(Object.assign(R.room, { up: [], done: R.room.deck.map((__, j) => j) }), { phase: 'pick' }, 0).cards[i].k));
+  for (const [msz, n, th, ks] of [[1, 12, 2, 'em'], [2, 16, 2, 'em,tx'], [3, 24, 3, 'em,rf,tx,vs']]) {
     const R = mk(2, {}, { msz });
     assert.equal(R.M.start(R.room, R.t), null);
     assert.equal(R.room.deck.length, n);
@@ -30,10 +31,24 @@ test('baraja: 12, 16 o 24 cartas, cada pareja dos veces y de los tres temas', ()
     const pids = new Set(R.room.deck.map((c) => c.slice(0, -1)));
     assert.equal(pids.size, n / 2);
     const themes = new Set([...pids].map((p) => p[0]));
-    assert.equal(themes.size, 3, 'salen los tres temas');
+    assert.equal(themes.size, th, 'temas de la dificultad ' + msz);
+    if (msz < 3) assert.ok(!themes.has('v'), 'sin versículos en Fácil ni Medio');
+    assert.equal([...kinds(R)].sort().join(), ks, 'tipos de carta de la dificultad ' + msz);
     assert.equal(R.room.phase, 'pick');
     assert.equal(R.room.mode, 'memoria');
   }
+});
+
+test('en Fácil las dos cartas de una pareja muestran el mismo dibujo', () => {
+  const R = mk(2, { keepOrder: true }, { msz: 1 }); R.M.start(R.room, R.t);
+  const [a, b] = posOf(R.room, R.room.deck[0].slice(0, -1));
+  R.M.flip(R.room, P(R, R.room.turn), R.room.turnN, a, R.t);
+  R.M.flip(R.room, P(R, R.room.turn), R.room.turnN, b, R.t);
+  const s = R.M.state(R.room, { phase: R.room.phase }, R.t);
+  assert.equal(s.cards[a].x, s.cards[b].x);
+  assert.equal(s.cards[a].k, 'em');
+  assert.equal(R.room.phase, 'show');
+  assert.ok(s.last.ok && s.last.name, 'al emparejar se dice el nombre');
 });
 
 test('la misma semilla da la misma baraja; otra semilla, otra', () => {
@@ -196,4 +211,6 @@ test('datos: parejas con id único, caras distintas y texto', () => {
     assert.ok(p.r);
   }
   for (const th of ['e', 'p', 'v']) assert.ok(createMemoria.PAIRS.filter((p) => p.th === th).length >= 12, 'hay al menos 12 por tema');
+  const emojis = createMemoria.PAIRS.filter((p) => p.a.k === 'em').map((p) => p.a.x);
+  assert.equal(new Set(emojis).size, emojis.length, 'ningún dibujo se repite entre parejas');
 });

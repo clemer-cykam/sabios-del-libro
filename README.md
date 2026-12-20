@@ -12,12 +12,13 @@ entran desde su navegador: **sin cuentas, sin descargas y sin instalar nada**. T
   difícil). Quien cruza primero la puerta de un nivel gana 3 estrellas; cada acierto suma 1. El sexto nivel es el
   **premio: gozo en el Señor**, con el podio por estrellas. También hay «Jornada corta» (3 niveles) y «Un solo tablero»
   (24, 36, 48 o 100 casillas, gana quien llega primero a la Ciudad Celestial). Solo se juega en línea.
-- **Memoria bíblica:** un juego de parejas con cartas que se voltean en 3D. Las cartas mezclan tres temas: **escenas
-  bíblicas** (un dibujo y su nombre), **El Progreso del Peregrino** (un lugar y su nombre) y **versículos** (el texto y su
-  cita). Por turnos destapas dos cartas; si son pareja te las quedas, ves su nota o su versículo y sigues jugando. Cada
-  pareja seguida vale una estrella más que la anterior (1, 2, 3…), así que una racha larga decide la partida. Hay tres
-  tamaños de mesa (12, 16 o 24 cartas), un reloj por turno, sonidos (con botón para silenciarlos) y «Continuar» para no
-  esperar la pausa. Se juega en línea con 1 a 4 jugadores.
+- **Memoria bíblica:** un juego de parejas con cartas que se voltean en 3D, con tres dificultades: **Fácil** (12 cartas,
+  solo imágenes: dos cartas con el mismo dibujo), **Medio** (16 cartas, imagen y texto: cada dibujo con su nombre) y
+  **Difícil** (24 cartas, los tres temas: escenas bíblicas, El Progreso del Peregrino y versículos con su cita). Por
+  turnos destapas dos cartas; si son pareja te las quedas, ves su nota o su versículo y sigues jugando. Cada pareja
+  seguida vale una estrella más que la anterior (1, 2, 3…), así que una racha larga decide la partida. Hay reloj por
+  turno, sonidos (con botón para silenciarlos) y «Continuar» para no esperar la pausa. Se juega en línea con 1 a 4
+  jugadores.
 
 - 264 preguntas en 5 temas (Antiguo Testamento, Vida de Jesús, Hechos y cartas, Versículos, Cultura cristiana), entre ellas
   8 sobre el libro de Bunyan.
@@ -168,8 +169,15 @@ y la puerta se escogen entre las más difíciles que permitan esos filtros. No s
 
 ### Memoria bíblica
 
-El anfitrión elige el tamaño de la mesa (**Fácil** 12 cartas, **Medio** 16, **Difícil** 24) y el tiempo por turno.
-Las parejas se reparten a partes iguales entre los tres temas.
+El anfitrión elige la dificultad y el tiempo por turno. La dificultad cambia el tamaño de la mesa y lo que hay en las cartas:
+
+| Dificultad | Cartas | Qué hay en ellas |
+| ---------- | ------ | ---------------- |
+| Fácil      | 12     | Solo imágenes: cada pareja son dos cartas con el mismo dibujo (escenas bíblicas y lugares del Peregrino). |
+| Medio      | 16     | Imagen y texto: cada dibujo con su nombre (escenas bíblicas y lugares del Peregrino). |
+| Difícil    | 24     | Los tres temas: dibujo con su nombre y versículo con su cita. |
+
+Al emparejar, en todas las dificultades se muestra el nombre y su nota.
 
 1. Quien tiene el turno destapa dos cartas. Si el reloj se acaba, el servidor destapa las que falten al azar; quien deja
    pasar dos turnos seguidos pierde los siguientes.

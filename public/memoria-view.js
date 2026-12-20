@@ -133,7 +133,31 @@
         c.f = key;
         const t = String(f.x);
         c.front.className = 'mface mfront k-' + f.k;
-        c.front.replaceChildren(h('span', { class: 'mtxt', style: f.k === 'em' ? '' : `font-size:${t.length > 44 ? 0.62 : t.length > 26 ? 0.72 : t.length > 14 ? 0.82 : 0.95}em` }, t));
+        c.front.replaceChildren(h('span', { class: 'mtxt' }, t));
+        c.fit = '';
+      }
+      /* Ajusta cada texto al tamaño real de su carta: el más grande que quepa, sin partir las palabras. */
+      function fitCards() {
+        for (const c of cards) {
+          const box = c.front, t = box.firstChild;
+          if (!t || !c.f || box.classList.contains('k-em')) continue;
+          const W = box.clientWidth, H = box.clientHeight;
+          if (!W) continue;                      // todavía no está en pantalla
+          const key = c.f + ':' + W + 'x' + H;
+          if (c.fit === key) continue;
+          c.fit = key;
+          const cs = getComputedStyle(box);
+          const availW = W - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+          const availH = H - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+          const maxPx = Math.max(10, Math.min(availW / 5.2, box.classList.contains('k-vs') ? 15 : 19));
+          let fs = maxPx;
+          t.style.overflowWrap = 'normal'; t.style.hyphens = 'none';
+          for (; fs > 8; fs -= 0.5) {
+            t.style.fontSize = fs + 'px';
+            if (t.offsetHeight <= availH && t.scrollWidth <= availW + 1) break;
+          }
+          if (fs <= 8) { t.style.fontSize = '8.5px'; t.style.overflowWrap = 'anywhere'; }
+        }
       }
       function syncCards(s) {
         const mineTurn = s.phase === 'pick' && s.turn === s.you && inGame(s) && isOpen();
@@ -362,8 +386,10 @@
           say.textContent = announceText(s);
         }
         syncCards(s);
+        fitCards();
         patch(s);
       }
+      if (typeof ResizeObserver === 'function') new ResizeObserver(() => fitCards()).observe(grid);
       function patch(s) {
         if (s.phase === 'pick') patchPick(s);
         patchFoot(s);

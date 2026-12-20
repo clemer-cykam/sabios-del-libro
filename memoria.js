@@ -14,7 +14,8 @@
  *   final  no quedan parejas (o el anfitrión terminó la partida)
  *
  * Reglas:
- *   - Cada pareja son dos cartas distintas: una imagen y su nombre, o un versículo y su cita.
+ *   - La dificultad (settings.msz) decide las cartas: 1 Fácil = 12 cartas, solo imágenes (dos cartas con el mismo dibujo);
+ *     2 Medio = 16, imagen y su nombre; 3 Difícil = 24, además versículo y su cita.
  *   - Quien encuentra una pareja se la queda y vuelve a jugar; quien falla pasa el turno.
  *   - Puntos: cada pareja vale tantas estrellas como parejas seguidas lleva ese jugador en su racha (1, 2, 3…).
  *   - Gana quien tenga más estrellas; si empatan, más parejas.
@@ -76,7 +77,7 @@
     { id: 'p9', th: 'p', a: em('🏛️'), b: tx('El Palacio Hermoso'), r: 'El Progreso del Peregrino', e: 'Allí los peregrinos descansan y se preparan para seguir el camino.' },
     { id: 'p10', th: 'p', a: em('🌑'), b: tx('El Valle de la Sombra de Muerte'), r: 'El Progreso del Peregrino', e: 'Es un camino oscuro y angosto donde Cristiano ora y sigue adelante.' },
     { id: 'p11', th: 'p', a: em('🐉'), b: tx('Apolión'), r: 'El Progreso del Peregrino', e: 'Es el monstruo que combate a Cristiano en el Valle de la Humillación.' },
-    { id: 'p12', th: 'p', a: em('🌊'), b: tx('El río de la Muerte'), r: 'El Progreso del Peregrino', e: 'Los peregrinos lo cruzan para llegar a la Ciudad Celestial.' },
+    { id: 'p12', th: 'p', a: em('🏞️'), b: tx('El río de la Muerte'), r: 'El Progreso del Peregrino', e: 'Los peregrinos lo cruzan para llegar a la Ciudad Celestial.' },
     { id: 'p13', th: 'p', a: em('🏙️'), b: tx('La Ciudad Celestial'), r: 'El Progreso del Peregrino', e: 'Es la meta del viaje: allí los peregrinos entran con gozo.' },
     { id: 'p14', th: 'p', a: em('📜'), b: tx('El rollo'), r: 'El Progreso del Peregrino', e: 'Cristiano recibe un rollo al pie de la Cruz y lo lee en el camino.' },
     // Versículos y sus citas
@@ -102,13 +103,20 @@
   /* Mezcla estable con una semilla de texto (la misma que usa shared.js). */
   function shuffled(SH, arr, seed) { return SH.shuffle(arr.slice(), SH.rng(seed)); }
 
-  /* Elige n parejas repartidas entre los tres temas (turnándose, para que haya de todo). */
-  function choosePairs(SH, n, seed) {
-    const lists = ['e', 'p', 'v'].map((th, i) => shuffled(SH, PAIRS.filter((p) => p.th === th).map((p) => p.id), seed + ':th:' + th + i));
-    const order = shuffled(SH, [0, 1, 2], seed + ':orden');
+  /* La dificultad decide qué hay en las cartas:
+       1 Fácil   (12): solo imágenes. Cada pareja son dos cartas con el mismo dibujo (escenas bíblicas y lugares del Peregrino).
+       2 Medio   (16): imagen y texto. Un dibujo y su nombre (escenas bíblicas y lugares del Peregrino).
+       3 Difícil (24): los tres temas. Dibujo y nombre, y además versículo y su cita. */
+  const LEVEL_THEMES = { 1: ['e', 'p'], 2: ['e', 'p'], 3: ['e', 'p', 'v'] };
+
+  /* Elige n parejas repartidas entre los temas del nivel (turnándose, para que haya de todo). */
+  function choosePairs(SH, n, seed, level) {
+    const themes = LEVEL_THEMES[level] || LEVEL_THEMES[3];
+    const lists = themes.map((th, i) => shuffled(SH, PAIRS.filter((p) => p.th === th).map((p) => p.id), seed + ':th:' + th + i));
+    const order = shuffled(SH, themes.map((_, i) => i), seed + ':orden');
     const out = [];
     for (let k = 0; out.length < n && k < 100; k++) {
-      const l = lists[order[k % 3]];
+      const l = lists[order[k % themes.length]];
       if (l.length) out.push(l.shift());
     }
     return out;
@@ -143,7 +151,8 @@
 
     const pairOf = (room, i) => room.deck[i].slice(0, -1);
     const sideOf = (room, i) => room.deck[i].slice(-1);
-    const faceOf = (room, i) => { const p = BY_ID.get(pairOf(room, i)); return sideOf(room, i) === 'a' ? p.a : p.b; };
+    /* En el nivel Fácil las dos cartas de una pareja muestran el mismo dibujo. */
+    const faceOf = (room, i) => { const p = BY_ID.get(pairOf(room, i)); return sideOf(room, i) === 'a' || room.msz === 1 ? p.a : p.b; };
     const pairsLeft = (room) => room.deck.length / 2 - room.done.length / 2;
 
     function start(room, t) {
@@ -153,7 +162,7 @@
       room.seed = o.seed || rhex(5); // o.seed: solo para pruebas
       room.msz = SIZES[st.msz] ? st.msz : 2;
       const n = SIZES[room.msz] / 2;
-      const ids = o.pairs && o.pairs.length === n ? o.pairs : choosePairs(SH, n, room.seed); // o.pairs: solo para pruebas
+      const ids = o.pairs && o.pairs.length === n ? o.pairs : choosePairs(SH, n, room.seed, room.msz); // o.pairs: solo para pruebas
       const cards = [];
       for (const id of ids) cards.push(id + 'a', id + 'b');
       room.deck = o.keepOrder ? cards : shuffled(SH, cards, room.seed + ':cartas'); // o.keepOrder: solo para pruebas
