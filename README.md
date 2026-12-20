@@ -16,7 +16,9 @@ entran desde su navegador: **sin cuentas, sin descargas y sin instalar nada**. T
   solo imágenes: dos cartas con el mismo dibujo), **Medio** (16 cartas, imagen y texto: cada dibujo con su nombre) y
   **Difícil** (24 cartas, los tres temas: escenas bíblicas, El Progreso del Peregrino y versículos con su cita). Por
   turnos destapas dos cartas; si son pareja te las quedas, ves su nota o su versículo y sigues jugando. Cada pareja
-  seguida vale una estrella más que la anterior (1, 2, 3…), así que una racha larga decide la partida. Hay reloj por
+  seguida vale una estrella más que la anterior (1, 2, 3…), así que una racha larga decide la partida. La pantalla es compacta: la mesa, los jugadores y la barra de turno caben en una sola vista, sin desplazarse, en móvil
+  y en computadora. Es dinámica: reparto animado de cartas, volteo 3D, destellos y estrellas que suben al emparejar,
+  sacudida al fallar, reloj que se acelera al final y confeti en el podio. Hay reloj por
   turno, sonidos (con botón para silenciarlos) y «Continuar» para no esperar la pausa. Se juega en línea con 1 a 4
   jugadores.
 

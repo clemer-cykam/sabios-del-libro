@@ -82,10 +82,10 @@
     }
     const cardLabel = (i, f) => (f ? `Carta ${i + 1}: ${f.x}` : `Carta ${i + 1}, boca abajo`);
 
-    function confirmButton(id, label, armedLabel, action, extra) {
+    function confirmButton(id, label, armedLabel, action, name) {
       let armed = false, timer = 0;
       const b = h('button', {
-        id, class: 'btn small quiet' + (extra ? ' ' + extra : ''), type: 'button',
+        id, class: 'btn small quiet', type: 'button', title: name, 'aria-label': name,
         onclick: () => {
           if (!armed) { armed = true; b.textContent = armedLabel; timer = setTimeout(() => { armed = false; b.textContent = label; }, 3000); }
           else { clearTimeout(timer); armed = false; b.textContent = label; action(); }
@@ -102,12 +102,12 @@
       const seals = h('ol', { class: 'seals camino-seals memo-seals', 'aria-label': 'Jugadores y sus estrellas' });
       const grid = h('div', { class: 'mgrid', role: 'group', 'aria-label': 'Cartas' });
       const gridBox = h('div', { class: 'mbox' }, grid);
-      const stage = h('div', { class: 'stage' });
-      const foot = h('div', { class: 'foot' });
+      const stage = h('div', { class: 'mdock' });
+      const foot = h('div', { class: 'mtools' });
       const say = h('div', { class: 'sr', role: 'status', 'aria-live': 'polite' });
       const el = h('section', { class: 'play camino memoria' },
-        h('div', { class: 'bar' }, h('div', { class: 'bar-top' }, codeTag, roundMark), h('div', { class: 'prog', 'aria-hidden': 'true' }, progFill)),
-        seals, gridBox, stage, foot, say);
+        h('div', { class: 'mtop' }, codeTag, roundMark, foot, h('div', { class: 'prog', 'aria-hidden': 'true' }, progFill)),
+        seals, gridBox, stage, say);
       el.addEventListener('pointerdown', () => Snd.unlock(), { passive: true });
 
       let gridKey = '', cardKey = '', cards = [], st = {}, ft = {};
@@ -119,9 +119,11 @@
       function buildGrid(s) {
         cards = [];
         grid.dataset.n = String(s.n);
+        grid.classList.add('deal');
+        setTimeout(() => grid.classList.remove('deal'), 1400);
         grid.replaceChildren(...Array.from({ length: s.n }, (_, i) => {
           const front = h('span', { class: 'mface mfront' });
-          const b = h('button', { class: 'mcard', type: 'button', 'data-i': String(i), 'aria-label': cardLabel(i, null), onclick: () => flipCard(i) },
+          const b = h('button', { class: 'mcard', type: 'button', 'data-i': String(i), style: `--i:${i}`, 'aria-label': cardLabel(i, null), onclick: () => flipCard(i) },
             h('span', { class: 'mflip' }, h('span', { class: 'mface mback', 'aria-hidden': 'true' }, h('span', { class: 'mglyph' }, '✝')), front));
           cards.push({ b, front, f: '' });
           return b;
@@ -200,31 +202,37 @@
           const p = P(s, uid);
           const turn = uid === s.turn && s.phase !== 'final';
           const streak = (s.streak && s.streak[uid]) || 0;
+          const pts = (s.pts && s.pts[uid]) || 0, pr = (s.pairs && s.pairs[uid]) || 0;
           return h('li', {
             class: 'seal' + (uid === s.you ? ' me' : '') + (turn ? ' turn' : '') + (p.left || p.off ? ' gone' : ''),
-            style: `--c:var(--seat${i})`, 'aria-current': turn ? 'true' : null,
+            style: `--c:var(--seat${i})`, 'data-uid': uid, 'aria-current': turn ? 'true' : null,
           },
           h('span', { class: 'tok', 'aria-hidden': 'true' }, avatarOf(p.av).e),
-          h('span', { class: 'who' }, turn ? h('span', { class: 'dc', 'aria-hidden': 'true' }, '🃏 ') : null, p.name || 'Jugador', uid === s.you && !s.shared ? h('span', { class: 'you' }, ' (tú)') : null),
-          h('span', { class: 'sc' }, h('span', { class: 'ps' }, plural((s.pairs && s.pairs[uid]) || 0, 'pareja', 'parejas') + (streak > 1 ? ` · racha ${streak}` : '')),
-            h('span', { class: 'ht', 'aria-label': plural((s.pts && s.pts[uid]) || 0, 'estrella', 'estrellas') }, '★ ' + ((s.pts && s.pts[uid]) || 0))));
+          h('span', { class: 'who' }, p.name || 'Jugador', uid === s.you && !s.shared ? h('span', { class: 'you' }, ' (tú)') : null),
+          h('span', { class: 'sc' },
+            h('span', { class: 'ht', 'aria-label': plural(pts, 'estrella', 'estrellas') }, '★ ' + pts),
+            h('span', { class: 'ps', title: plural(pr, 'pareja', 'parejas') }, `${pr} par.`)),
+          streak > 1 ? h('span', { class: 'flame', 'aria-label': `racha de ${streak}` }, '🔥' + streak) : null);
         }));
       }
 
-      /* ---------- tarjetas de abajo ---------- */
-      function whose(s, text) { return h('div', { class: 'whose' }, tokenOf(s, s.turn), h('h2', null, text)); }
+      /* ---------- la barra de abajo (turno, pareja, fallo) y la pantalla final ---------- */
+      function dock(...kids) { stage.className = 'mdock'; stage.replaceChildren(h('div', { class: 'dk enter' }, ...kids)); }
 
       function buildPick(s) {
         const me = s.turn === s.you;
         const num = h('span', { class: 't-num' }, '');
         const fill = h('i');
         const timer = h('div', { class: 'timer', role: 'timer', 'aria-label': 'Tiempo para elegir' }, num, h('div', { class: 't-bar' }, fill));
-        const info = h('p', { class: 'rollinfo' });
+        const info = h('p', { class: 'dk-sub' });
         st = { num, fill, timer, info, cta: null };
-        stage.replaceChildren(h('article', { class: 'leaf enter' },
-          whose(s, me && !s.shared ? 'Es tu turno' : 'Turno de ' + P(s, s.turn).name),
-          info, timer,
-          ...(s.skipped || []).map((k) => h('p', { class: 'note-line' }, skipText(s, k)))));
+        dock(
+          tokenOf(s, s.turn),
+          h('div', { class: 'dk-body' },
+            h('p', { class: 'dk-title' }, me && !s.shared ? 'Es tu turno' : 'Turno de ' + P(s, s.turn).name),
+            info,
+            ...(s.skipped || []).map((k) => h('p', { class: 'dk-sub warn' }, skipText(s, k)))),
+          timer);
       }
       function patchPick(s) {
         if (!st.timer) return;
@@ -235,9 +243,9 @@
         st.timer.classList.toggle('low', left <= 5000);
         const me = s.turn === s.you;
         let msg;
-        if (me) msg = !isOpen() ? 'Sin conexión. Reconectando…' : s.up.length ? 'Ahora elige la segunda carta.' : (s.shared ? `${P(s, s.turn).name}: toca dos cartas para destaparlas.` : 'Toca dos cartas para destaparlas y busca la pareja.');
-        else if ((s.players[s.turn] || {}).off) msg = `${P(s, s.turn).name} está sin conexión. Si no vuelve enseguida, se le pasa el turno.`;
-        else msg = s.up.length ? `${P(s, s.turn).name} destapó una carta…` : `${P(s, s.turn).name} está eligiendo cartas…`;
+        if (me) msg = !isOpen() ? 'Sin conexión. Reconectando…' : s.up.length ? 'Ahora elige la segunda carta.' : (s.shared ? `${P(s, s.turn).name}: toca dos cartas.` : 'Toca dos cartas y busca la pareja.');
+        else if ((s.players[s.turn] || {}).off) msg = `${P(s, s.turn).name} está sin conexión. Si no vuelve, se le pasa el turno.`;
+        else msg = s.up.length ? `${P(s, s.turn).name} destapó una carta…` : `${P(s, s.turn).name} está eligiendo…`;
         if (st.info.textContent !== msg) st.info.textContent = msg;
       }
 
@@ -245,22 +253,30 @@
         const L = s.last;
         const me = second(s, L.uid);
         const nm = P(s, L.uid).name;
-        st = { cta: null };
-        let body;
+        const ntotal = Math.max(1, On.nextAt - Date.now());
+        const fill = h('i');
+        const timer = h('div', { class: 'timer wait', 'aria-hidden': 'true' }, h('div', { class: 't-bar' }, fill));
+        st = { cta: null, wait: fill, waitTotal: ntotal };
+        ft.next = h('button', { id: 'next', class: 'btn primary small', type: 'button', onclick: skipWait }, 'Continuar');
+        st.cta = ft.next;
+        let body, icon, gain = null;
         if (L.ok) {
-          body = h('div', { class: 'match' },
-            h('p', { class: 'mv-title' }, h('span', { class: 'mv-ic', 'aria-hidden': 'true' }, '✨'), me ? '¡Encontraste una pareja!' : `¡${nm} encontró una pareja!`),
+          icon = '✨';
+          body = h('div', { class: 'dk-body' },
+            h('p', { class: 'mv-title' }, me ? '¡Encontraste una pareja!' : `¡${nm} encontró una pareja!`),
             L.th === 'v'
-              ? h('blockquote', { class: 'verse', style: 'margin:0' }, '«' + L.verse + '»', h('cite', null, L.ref))
-              : h('div', { class: 'mv-note' }, h('strong', null, L.name), L.note ? h('span', null, L.note) : null, h('cite', null, L.ref)),
-            h('p', { class: 'mv-gain' }, `+${plural(L.gain, 'estrella', 'estrellas')}`, L.streak > 1 ? ` · racha de ${L.streak} parejas seguidas` : '', ' ★'));
+              ? h('p', { class: 'dk-main verse-line' }, '«' + L.verse + '» ', h('cite', null, L.ref))
+              : h('p', { class: 'dk-main' }, h('strong', null, L.name), L.note ? ' · ' + L.note : ''));
+          gain = h('span', { class: 'gainpill' }, `+${L.gain} ★`, L.streak > 1 ? h('small', null, ` 🔥${L.streak}`) : null);
         } else {
           const A = s.cards[L.a], B = s.cards[L.b];
-          body = h('div', { class: 'match miss' },
-            h('p', { class: 'mv-title' }, h('span', { class: 'mv-ic', 'aria-hidden': 'true' }, '🤔'), me ? 'No son pareja. Memoriza dónde están.' : `${nm} no encontró pareja. ¡Memoriza dónde están!`),
-            h('p', { class: 'mv-two' }, h('span', { class: 'mv-chip' }, A ? A.x : '?'), h('span', { 'aria-hidden': 'true' }, ' ≠ '), h('span', { class: 'mv-chip' }, B ? B.x : '?')));
+          icon = '🤔';
+          body = h('div', { class: 'dk-body' },
+            h('p', { class: 'mv-title' }, me ? 'No son pareja. ¡Memoriza!' : `${nm} no encontró pareja. ¡Memoriza!`),
+            h('p', { class: 'dk-main mv-two' }, h('span', { class: 'mv-chip' }, A ? A.x : '?'), h('span', { 'aria-hidden': 'true' }, ' ≠ '), h('span', { class: 'mv-chip' }, B ? B.x : '?')));
         }
-        stage.replaceChildren(h('article', { class: 'leaf enter' }, whose(s, L.ok ? 'Pareja' : 'Sin pareja'), body));
+        dock(h('span', { class: 'dk-ic', 'aria-hidden': 'true' }, icon), body, h('div', { class: 'dk-side' }, gain, ft.next), timer);
+        stage.firstChild.classList.add(L.ok ? 'is-match' : 'is-miss');
       }
 
       function buildFinal(s) {
@@ -288,10 +304,15 @@
             h('td', null, String((s.pairs && s.pairs[uid]) || 0)), h('td', { class: 'num' }, '★ ' + ((s.pts && s.pts[uid]) || 0)))))));
         const v = VERSES[(s.verse || 0) % VERSES.length];
         st = { cta: null };
+        ft.again = h('button', { id: 'again', class: 'btn primary', type: 'button', onclick: () => { if (!send({ t: 'rematch' })) toast('Sin conexión. Espera un momento y vuelve a intentarlo.'); } }, 'Revancha');
+        ft.join = joinRematch ? h('button', { id: 'joinre', class: 'btn primary', type: 'button', onclick: () => joinRematch() }, 'Unirme a la revancha') : null;
+        ft.info = h('span', { class: 'grow' });
+        stage.className = 'mfinal';
         stage.replaceChildren(h('article', { class: 'leaf enter' },
           h('div', { class: 'final' },
             h('h2', null, title), h('p', { class: 'lede' }, sub), podium, table,
-            h('blockquote', { class: 'verse', style: 'margin:0' }, '«' + v[0] + '»', h('cite', null, v[1])))));
+            h('blockquote', { class: 'verse', style: 'margin:0' }, '«' + v[0] + '»', h('cite', null, v[1])),
+            h('div', { class: 'foot' }, ft.again, ft.join, ft.info))));
       }
 
       function skipWait() {
@@ -299,43 +320,31 @@
         if (s && s.phase === 'show') send({ t: 'next', n: s.turnN });
       }
 
-      function buildFoot(s) {
-        ft = {};
+      /* botones de arriba: sonido, terminar, salir (y ver la mesa al final) */
+      function buildTools(s) {
         const items = [];
-        if (s.phase === 'show') {
-          ft.next = h('button', { id: 'next', class: 'btn primary', type: 'button', onclick: skipWait }, 'Continuar');
-          ft.info = h('span', { class: 'grow' });
-          st.cta = ft.next;
-          items.push(ft.next, ft.info);
-        } else if (s.phase === 'final') {
-          ft.again = h('button', { id: 'again', class: 'btn primary', type: 'button', onclick: () => { if (!send({ t: 'rematch' })) toast('Sin conexión. Espera un momento y vuelve a intentarlo.'); } }, 'Revancha');
-          ft.join = joinRematch ? h('button', { id: 'joinre', class: 'btn primary', type: 'button', onclick: () => joinRematch() }, 'Unirme a la revancha') : null;
-          ft.info = h('span', { class: 'grow' });
-          items.push(ft.again);
-          if (ft.join) items.push(ft.join);
-          items.push(ft.info);
-        } else {
-          ft.info = h('span', { class: 'grow' });
-          items.push(ft.info);
-        }
         ft.mute = h('button', {
-          id: 'mute', class: 'btn small quiet', type: 'button', 'aria-pressed': String(Snd.muted),
-          onclick: () => { const m = Snd.toggle(); ft.mute.textContent = m ? '🔇 Sin sonido' : '🔊 Sonido'; ft.mute.setAttribute('aria-pressed', String(m)); },
-        }, Snd.muted ? '🔇 Sin sonido' : '🔊 Sonido');
+          id: 'mute', class: 'btn small quiet ibtn', type: 'button', 'aria-pressed': String(Snd.muted), title: 'Sonido',
+          'aria-label': Snd.muted ? 'Activar el sonido' : 'Silenciar',
+          onclick: () => { const m = Snd.toggle(); ft.mute.textContent = m ? '🔇' : '🔊'; ft.mute.setAttribute('aria-pressed', String(m)); ft.mute.setAttribute('aria-label', m ? 'Activar el sonido' : 'Silenciar'); },
+        }, Snd.muted ? '🔇' : '🔊');
         items.push(ft.mute);
-        if (s.phase !== 'final' && s.host === s.you) {
-          items.push(confirmButton('endgame', 'Terminar partida', 'Toca de nuevo para terminar', () => { if (!send({ t: 'end' })) toast('Sin conexión. Espera un momento y vuelve a intentarlo.'); }));
+        if (s.phase === 'final') {
+          ft.peek = h('button', { id: 'peek', class: 'btn small quiet', type: 'button', onclick: () => { const a = stage.classList.toggle('away'); ft.peek.textContent = a ? 'Ver resultados' : 'Ver la mesa'; } }, 'Ver la mesa');
+          items.push(ft.peek);
         }
-        items.push(confirmButton('exit', s.phase === 'final' ? 'Volver al inicio' : 'Salir de la partida', 'Toca de nuevo para salir', leaveRoom, 'spacer'));
+        if (s.phase !== 'final' && s.host === s.you) {
+          items.push(confirmButton('endgame', '🏁', '¿Terminar?', () => { if (!send({ t: 'end' })) toast('Sin conexión. Espera un momento y vuelve a intentarlo.'); }, 'Terminar la partida'));
+        }
+        items.push(confirmButton('exit', s.phase === 'final' ? 'Inicio' : '✕', '¿Salir?', leaveRoom, s.phase === 'final' ? 'Volver al inicio' : 'Salir de la partida'));
         foot.replaceChildren(...items);
       }
       function patchFoot(s) {
-        if (ft.next) {
-          const can = s.host === s.you || s.turn === s.you;
-          ft.next.hidden = !can;
-          const secs = Math.max(0, Math.ceil((On.nextAt - Date.now()) / 1000));
-          ft.info.textContent = `Sigue en ${secs} s.`;
+        if (st.wait) {
+          const left = clamp(On.nextAt - Date.now(), 0, st.waitTotal || 1);
+          st.wait.style.transform = `scaleX(${(left / (st.waitTotal || 1)).toFixed(3)})`;
         }
+        if (ft.next) ft.next.hidden = !(s.host === s.you || s.turn === s.you);
         if (ft.again) {
           const can = s.host === s.you;
           if (ft.join) {
@@ -349,15 +358,54 @@
         }
       }
 
+      /* ---------- efectos: destellos al emparejar, estrellas que suben, confeti ---------- */
+      const rel = (node) => {
+        const a = node.getBoundingClientRect(), b = el.getBoundingClientRect();
+        return { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2, w: a.width, h: a.height };
+      };
+      function spawn(cls, x, y, vars, ms, text) {
+        const n = h('i', { class: cls, 'aria-hidden': 'true', style: `left:${x}px;top:${y}px;${vars}` }, text || '');
+        el.appendChild(n);
+        setTimeout(() => n.remove(), ms);
+      }
+      function sparks(i, uid, s) {
+        const c = cards[i];
+        if (!c) return;
+        const r = rel(c.b);
+        const col = `var(--seat${seatOf(s, uid)})`;
+        for (let k = 0; k < 10; k++) {
+          const ang = (Math.PI * 2 * k) / 10 + Math.random() * 0.5, d = r.w * (0.55 + Math.random() * 0.5);
+          spawn('spark', r.x, r.y, `--dx:${Math.cos(ang) * d}px;--dy:${Math.sin(ang) * d}px;--c:${col};--s:${0.5 + Math.random() * 0.8}`, 900);
+        }
+      }
+      function fly(uid, gain) {
+        const seal = seals.querySelector(`[data-uid="${uid}"]`);
+        if (!seal) return;
+        const r = rel(seal);
+        spawn('fly', r.x, r.y - 6, '', 1300, `+${gain} ★`);
+      }
+      function confetti(s) {
+        const W = el.clientWidth;
+        for (let k = 0; k < 46; k++) {
+          const col = `var(--seat${k % 4})`;
+          spawn('conf', Math.random() * W, -10, `--dx:${(Math.random() - 0.5) * 160}px;--dy:${380 + Math.random() * 380}px;--r:${(Math.random() - 0.5) * 900}deg;--c:${col};--dl:${Math.random() * 0.5}s`, 2600);
+        }
+      }
+      function fx(s, kind) {
+        if (reduced()) return;
+        if (kind === 'match' && s.last) { sparks(s.last.a, s.last.uid, s); sparks(s.last.b, s.last.uid, s); fly(s.last.uid, s.last.gain); }
+        else if (kind === 'final') confetti(s);
+      }
+
       /* ---------- sonidos al cambiar la foto ---------- */
       function sounds(s) {
         const p = prev;
         prev = { phase: s.phase, up: s.up.slice(), done: s.done.length, turnN: s.turnN, key: s.last ? s.last.a + ':' + s.last.b + ':' + s.turnN : '' };
         if (!p) return;
         const newUp = s.up.filter((i) => !p.up.includes(i)).length;
-        if (s.phase === 'final' && p.phase !== 'final') { Snd.win(); return; }
+        if (s.phase === 'final' && p.phase !== 'final') { Snd.win(); fx(s, 'final'); return; }
         if (s.phase === 'show' && p.phase !== 'show') {
-          if (s.last && s.last.ok) Snd.match(); else Snd.miss();
+          if (s.last && s.last.ok) { Snd.match(); fx(s, 'match'); } else Snd.miss();
           return;
         }
         if (newUp && s.turn !== s.you) Snd.flip(); // la carta de otro jugador
@@ -370,7 +418,7 @@
         const gk = s.n + '|' + s.roster.join(',');
         if (gk !== gridKey) { gridKey = gk; cardKey = ''; pend.clear(); picks = { n: -1, list: [] }; prev = null; buildGrid(s); }
         codeTag.textContent = s.code;
-        roundMark.textContent = s.phase === 'final' ? 'Fin de la partida' : `Quedan ${plural(s.left, 'pareja', 'parejas')} · Turno ${s.turnN}`;
+        roundMark.replaceChildren(...(s.phase === 'final' ? ['Fin de la partida'] : [`Quedan ${s.left}`, h('span', { class: 'tn' }, ` · Turno ${s.turnN}`)]));
         progFill.style.width = (((s.n / 2 - s.left) / (s.n / 2)) * 100).toFixed(1) + '%';
         if (picks.n === s.turnN && s.phase === 'pick') picks.list = picks.list.filter((i) => s.up.includes(i) || pend.has(i));
         if (s.phase === 'pick' && s.turn === s.you && picks.n !== s.turnN) picks = { n: s.turnN, list: s.up.slice() };
@@ -379,10 +427,11 @@
         const ck = `${s.phase}:${s.turnN}`;
         if (ck !== cardKey) {
           cardKey = ck;
+          ft = {};
           if (s.phase === 'pick') { pend.clear(); buildPick(s); }
           else if (s.phase === 'show') buildShow(s);
           else buildFinal(s);
-          buildFoot(s);
+          buildTools(s);
           say.textContent = announceText(s);
         }
         syncCards(s);
