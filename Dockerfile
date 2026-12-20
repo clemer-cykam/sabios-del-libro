@@ -1,4 +1,4 @@
-# Sabios del Libro: imagen mínima (Node 22 sobre Alpine).
+# CYKAM: imagen mínima (Node 22 sobre Alpine).
 #   docker build -t sabios-del-libro .
 #   docker run -p 3000:3000 sabios-del-libro
 FROM node:22-alpine

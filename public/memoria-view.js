@@ -1,5 +1,5 @@
 /*
- * Sabios del Libro · pantalla de la Memoria bíblica.
+ * CYKAM · pantalla de la Memoria bíblica.
  *
  * Pinta lo que cuenta quien lleva la partida (las reglas viven en memoria.js): las cartas con su volteo en 3D,
  * quién juega y cuánto tiempo le queda, la pareja encontrada con su versículo o nota y el podio.

@@ -1,4 +1,4 @@
-# Sabios del Libro · versión abierta
+# CYKAM · versión abierta
 
 Juego bíblico para **1 a 4 jugadores**. Uno crea una sala, comparte un enlace (por WhatsApp, por ejemplo) y los demás
 entran desde su navegador: **sin cuentas, sin descargas y sin instalar nada**. Tiene tres modos de juego:

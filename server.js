@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Sabios del Libro · servidor de partidas en línea.
+ * CYKAM · servidor de partidas en línea.
  *
  * Un solo proceso Node que hace dos cosas:
  *   1. Sirve la página (carpeta public/) por HTTP.
@@ -704,7 +704,7 @@ if (require.main === module) {
     allowedOrigins: (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
   });
   app.listen(port, host).then((p) => {
-    console.log('Sabios del Libro está en marcha.');
+    console.log('CYKAM está en marcha.');
     console.log(`  En este equipo:  http://localhost:${p}`);
     for (const ip of lanAddresses()) console.log(`  En tu red local: http://${ip}:${p}`);
   }).catch((e) => {

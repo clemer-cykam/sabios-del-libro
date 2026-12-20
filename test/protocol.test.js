@@ -32,7 +32,7 @@ withApp('sirve la página con cabeceras de seguridad, compresión y sin salirse 
   assert.match(index.headers['content-security-policy'], /script-src 'self'/);
   assert.equal(index.headers['x-content-type-options'], 'nosniff');
   assert.equal(index.headers['x-frame-options'], 'DENY');
-  assert.match(index.body.toString(), /Sabios del Libro/);
+  assert.match(index.body.toString(), /CYKAM/);
 
   const gz = await get('/shared.js', { 'accept-encoding': 'gzip' });
   assert.equal(gz.headers['content-encoding'], 'gzip');

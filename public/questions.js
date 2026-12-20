@@ -1,5 +1,5 @@
 /*
- * Banco de preguntas de "Sabios del Libro".
+ * Banco de preguntas de "CYKAM".
  *
  * c: categoría  at = Antiguo Testamento, ev = Vida de Jesús, nt = Hechos y cartas,
  *               vs = Versículos, cu = Cultura cristiana

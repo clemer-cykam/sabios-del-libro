@@ -1,5 +1,5 @@
 /*
- * Sabios del Libro · el mapa ilustrado del Progreso del Peregrino.
+ * CYKAM · el mapa ilustrado del Progreso del Peregrino.
  *
  * Calcula dónde va cada casilla (un camino que serpentea de abajo hacia arriba, como en un juego de
  * mesa de recorrido) y dibuja el paisaje de fondo con los lugares del libro «El Progreso del Peregrino»

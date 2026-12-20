@@ -1,5 +1,5 @@
 /*
- * Sabios del Libro: lógica compartida entre el servidor (Node) y el navegador.
+ * CYKAM: lógica compartida entre el servidor (Node) y el navegador.
  * Aquí viven las constantes, el barajado determinista, la selección de preguntas y el cálculo de
  * puntos. No toca el DOM ni la red, así el servidor y el modo local calculan exactamente igual.
  *

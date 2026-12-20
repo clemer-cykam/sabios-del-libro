@@ -1,5 +1,5 @@
 /*
- * Sabios del Libro · Memoria bíblica (reglas del juego de parejas).
+ * CYKAM · Memoria bíblica (reglas del juego de parejas).
  *
  * Igual que camino.js, este módulo no sabe nada de redes ni de pantallas: solo cambia el estado de la sala.
  * Lo llama quien lleva la partida desde sus relojes y mensajes (server.js en la versión abierta; el navegador

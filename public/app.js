@@ -1,5 +1,5 @@
 /*
- * Sabios del Libro · cliente (versión abierta).
+ * CYKAM · cliente (versión abierta).
  *
  * Modo en línea: el servidor (server.js) es el árbitro. Este archivo solo pide cosas
  * («crear sala», «responder la opción 2») y pinta el estado que el servidor envía por WebSocket.
@@ -505,10 +505,10 @@
     }
 
     const el = h('div', { class: 'home' },
-      h('div', { class: 'top' }, h('span', { class: 'mark' }, 'Sabios del Libro'), h('span', { class: 'sub' }, 'Juego bíblico')),
+      h('div', { class: 'top' }, h('span', { class: 'mark' }, 'CYKAM'), h('span', { class: 'sub' }, 'Juego bíblico')),
       h('header', { class: 'hero' },
         h('p', { class: 'eyebrow' }, 'Juego bíblico · de 1 a 4 jugadores'),
-        h('h1', null, 'Sabios del ', h('span', null, 'Libro')),
+        h('h1', null, h('span', null, 'CYKAM')),
         h('p', { class: 'lede' }, 'Responde preguntas de la Biblia contra tus amigos: todos contestan a la vez y gana quien más acierta. O recorran juntos el Progreso del Peregrino, tirando el dado: cada casilla es una pregunta.')),
       h('div', { class: 'entry' },
         h('section', { class: 'card profile' },
@@ -562,7 +562,7 @@
       },
     }, 'Comenzar');
     const el = h('div', { class: 'home' },
-      h('div', { class: 'top' }, h('span', { class: 'mark' }, 'Sabios del Libro'), h('span', { class: 'sub' }, 'En este dispositivo')),
+      h('div', { class: 'top' }, h('span', { class: 'mark' }, 'CYKAM'), h('span', { class: 'sub' }, 'En este dispositivo')),
       h('div', { class: 'entry' },
         h('section', { class: 'card online' },
           h('h2', null, '¿Cuántos juegan?'),
@@ -598,7 +598,7 @@
     const codeEl = h('div', { class: 'roomcode', 'aria-label': 'Código de la sala' });
     let lastCode = '';
     const el = h('div', { class: 'lobby' },
-      h('div', { class: 'top' }, h('span', { class: 'mark' }, 'Sabios del Libro'), h('span', { class: 'sub' }, 'Sala de espera')),
+      h('div', { class: 'top' }, h('span', { class: 'mark' }, 'CYKAM'), h('span', { class: 'sub' }, 'Sala de espera')),
       h('div', { class: 'lobby-head' }, codeEl,
         h('div', { class: 'field' },
           h('p', null, 'Invita a tus amigos con este enlace. Al abrirlo solo tienen que elegir su nombre y tocar «Entrar».'),
@@ -618,7 +618,7 @@
         lastCode = s.code;
         const url = inviteUrl(s.code);
         linkLine.textContent = url;
-        waBtn.setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent(`Te invito a jugar Sabios del Libro, un juego bíblico. Entra a la sala ${s.code}: ${url}`));
+        waBtn.setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent(`Te invito a jugar CYKAM, un juego bíblico. Entra a la sala ${s.code}: ${url}`));
       }
       const list = s.order.map((id) => ({ id, ...s.players[id] }));
       seatEls.forEach((e, i) => {
@@ -925,7 +925,7 @@
   /* ----- esta partida se abrió en otra pestaña ----- */
   function ReplacedView() {
     const el = h('div', { class: 'home' },
-      h('div', { class: 'top' }, h('span', { class: 'mark' }, 'Sabios del Libro'), h('span', { class: 'sub' }, 'Conexión')),
+      h('div', { class: 'top' }, h('span', { class: 'mark' }, 'CYKAM'), h('span', { class: 'sub' }, 'Conexión')),
       h('section', { class: 'card replaced' },
         h('h1', null, 'Tu partida se abrió en otra pestaña'),
         h('p', null, 'Cada jugador necesita su propia pestaña o dispositivo. Si prefieres seguir aquí, toca el botón: la otra pestaña dejará de jugar.'),

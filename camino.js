@@ -1,5 +1,5 @@
 /*
- * Sabios del Libro · Progreso del Peregrino (reglas del tablero).
+ * CYKAM · Progreso del Peregrino (reglas del tablero).
  *
  * Este módulo no sabe nada de redes ni de pantallas: solo cambia el estado de la sala. Lo llama quien
  * lleva la partida desde sus relojes y mensajes (server.js en la versión abierta; el navegador del
